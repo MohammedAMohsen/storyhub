@@ -1,20 +1,58 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="en" dir="ltr">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>StoryHub</title>
+    <meta name="theme-color" content="#f2f5f6" />
+    <!-- The mark alone, no tile: the SVG follows the browser's light or dark
+         theme so the bars keep their contrast on either tab strip. The PNG is
+         for Safari, which does not take an SVG icon and is listed first so
+         browsers that do prefer the SVG. Home screens need an opaque square,
+         which is the tiled version. -->
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
 
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;600&display=block"
-      rel="stylesheet"
+    <title>StoryHub</title>
+    <meta name="author" content="Mohammed Mohsen" />
+    <meta
+      name="description"
+      content="A quiet corner of the internet for stories worth telling. Read, write and follow long-form stories."
     />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block"
-      rel="stylesheet"
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="StoryHub" />
+    <meta property="og:title" content="StoryHub" />
+    <meta
+      property="og:description"
+      content="A quiet corner of the internet for stories worth telling."
     />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <script>
+      // Applied before first paint so the page never flashes the wrong theme
+      // or the wrong text direction on load.
+      (function () {
+        try {
+          var stored = localStorage.getItem("storyhub-theme");
+          var mode = stored === "light" || stored === "dark" ? stored : null;
+          var dark = mode
+            ? mode === "dark"
+            : window.matchMedia("(prefers-color-scheme: dark)").matches;
+          if (dark) {
+            document.documentElement.classList.add("dark");
+            document
+              .querySelector('meta[name="theme-color"]')
+              .setAttribute("content", "#0d1113");
+          }
+          var lang = localStorage.getItem("storyhub-language");
+          if (lang === "ar") {
+            document.documentElement.lang = "ar";
+            document.documentElement.dir = "rtl";
+          }
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

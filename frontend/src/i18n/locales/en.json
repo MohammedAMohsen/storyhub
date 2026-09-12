@@ -1,0 +1,677 @@
+{
+  "brand": {
+    "name": "StoryHub",
+    "tagline": "A quiet corner of the internet for stories worth telling.",
+    "ownerName": "Mohammed Mohsen"
+  },
+  "nav": {
+    "home": "Home",
+    "explore": "Explore",
+    "following": "Following",
+    "myStories": "My stories",
+    "saved": "Saved",
+    "profile": "Profile",
+    "settings": "Settings",
+    "help": "Help",
+    "login": "Log in",
+    "signup": "Sign up",
+    "logout": "Log out",
+    "write": "Write",
+    "expandMenu": "Expand menu",
+    "collapseMenu": "Collapse menu",
+    "openMenu": "Open menu",
+    "primary": "Main navigation"
+  },
+  "common": {
+    "save": "Save",
+    "saving": "Saving…",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "deleting": "Deleting…",
+    "edit": "Edit",
+    "archive": "Archive",
+    "archived": "Archived",
+    "archiving": "Archiving…",
+    "confirm": "Confirm",
+    "close": "Close",
+    "back": "Back",
+    "search": "Search",
+    "searchPlaceholder": "Search stories…",
+    "viewAll": "View all",
+    "loadMore": "Load more",
+    "loading": "Loading",
+    "retry": "Try again",
+    "showMore": "Show more",
+    "showLess": "Show less",
+    "readMore": "Read more",
+    "minRead": "{{count}} min read",
+    "language": "Language",
+    "theme": "Theme",
+    "themeLight": "Light",
+    "themeDark": "Dark",
+    "themeSystem": "System",
+    "viewImage": "View image"
+  },
+  "story": {
+    "follow": "Follow",
+    "following": "Following",
+    "unfollow": "Unfollow",
+    "like": "Like",
+    "unlike": "Remove like",
+    "bookmark": "Save story",
+    "unbookmark": "Remove from saved",
+    "comments": "Comments",
+    "responses": "Responses ({{count}})",
+    "share": "Share",
+    "copyLink": "Copy link",
+    "linkCopied": "Link copied",
+    "backToFeed": "Back to feed",
+    "status": {
+      "draft": "Draft",
+      "published": "Published",
+      "archived": "Archived"
+    },
+    "deleteTitle": "Delete story?",
+    "deleteBody": "This is permanent and cannot be undone. Delete \"{{title}}\"?",
+    "deleteConfirm": "Yes, delete",
+    "savedToast": "Saved to your library",
+    "unsavedToast": "Removed from saved",
+    "archivedToast": "Story archived",
+    "deletedToast": "Story deleted",
+    "moreActions": "Story actions",
+    "byAuthor": "by {{name}}"
+  },
+  "feed": {
+    "forYou": "For you",
+    "following": "Following",
+    "filteredByCategory": "Category",
+    "filteredByTag": "Tag",
+    "filteredBySearch": "Search",
+    "clearFilter": "Clear filter",
+    "companionLabel": "About this feed",
+    "companionInThisFeed": "In this feed",
+    "companionWriters": "Writers you're reading",
+    "companionStoryCount_one": "{{count}} story here",
+    "companionStoryCount_other": "{{count}} stories here"
+  },
+  "editor": {
+    "titlePlaceholder": "Story title",
+    "bodyPlaceholder": "Begin your narrative…",
+    "coverImage": "Cover image",
+    "coverHint": "JPG, PNG or WEBP — up to 10 MB",
+    "uploadCover": "Upload cover image",
+    "replaceCover": "Replace",
+    "removeCover": "Remove",
+    "category": "Category",
+    "noCategory": "No category",
+    "selectCategory": "Select a category",
+    "tags": "Tags",
+    "tagsPlaceholder": "Add a tag and press Enter",
+    "optional": "Optional",
+    "saveDraft": "Save as draft",
+    "publish": "Publish",
+    "publishing": "Publishing…",
+    "draftSaved": "Draft saved",
+    "characters": "{{count}} characters",
+    "bold": "Bold",
+    "italic": "Italic",
+    "heading": "Heading",
+    "quote": "Quote",
+    "bulletList": "Bulleted list",
+    "orderedList": "Numbered list",
+    "link": "Link",
+    "image": "Image",
+    "divider": "Divider",
+    "draftRestored": "Restored your unsaved draft.",
+    "titleRequired": "Give the story a title.",
+    "contentRequired": "The story is still empty.",
+    "wordCount": "{{count}} words",
+    "publishedToast": "Story published.",
+    "savedToast": "Draft saved.",
+    "editTitle": "Edit story",
+    "newTitle": "New story",
+    "tagTooLong": "A tag must be under 30 characters.",
+    "toolbar": "Formatting",
+    "body": "Story",
+    "strike": "Strikethrough",
+    "code": "Inline code",
+    "heading2": "Heading",
+    "heading3": "Subheading",
+    "undo": "Undo",
+    "redo": "Redo",
+    "linkUrl": "Link address",
+    "linkInvalid": "Enter a web address starting with http:// or https://",
+    "removeLink": "Remove link",
+    "imageFailed": "The image could not be uploaded.",
+    "tagsHint": "Up to {{max}}. The first {{shown}} appear on the story card."
+  },
+  "comments": {
+    "placeholder": "What are your thoughts?",
+    "replyPlaceholder": "Write a reply…",
+    "reply": "Reply",
+    "replies_one": "{{count}} reply",
+    "hideReply": "Hide reply",
+    "empty": "No comments yet. Be the first.",
+    "submitHint": "Press Ctrl + Enter to post",
+    "deleteTitle": "Delete comment?",
+    "deleteReplyTitle": "Delete reply?",
+    "deleteBody": "This is permanent and cannot be undone.",
+    "deletedToast": "Comment deleted",
+    "loginToComment": "to join the conversation.",
+    "replies_other": "{{count}} replies"
+  },
+  "profile": {
+    "stories": "Stories",
+    "followers": "Followers",
+    "followingCount": "Following",
+    "about": "About",
+    "likes": "Likes",
+    "saved": "Saved",
+    "editProfile": "Edit profile",
+    "message": "Message",
+    "messageComingSoon": "Messaging is still in development.",
+    "privateHint": "Private — not visible to others",
+    "verified": "Verified",
+    "website": "Website",
+    "location": "Location",
+    "birthday": "Birthday"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "markAllRead": "Mark all as read",
+    "viewAll": "View all notifications",
+    "empty": "No notifications yet",
+    "likedStory": "liked your story",
+    "likedComment": "liked your comment",
+    "commented": "commented on your story",
+    "replied": "replied to your comment",
+    "newFollower": "started following you",
+    "completeProfile": "Finish setting up your profile"
+  },
+  "empty": {
+    "noStories": "No stories yet",
+    "noStoriesBody": "Stories you publish will appear here.",
+    "noDrafts": "No drafts yet",
+    "noDraftsBody": "Unfinished thoughts live here until they are ready.",
+    "noArchived": "Nothing archived",
+    "noArchivedBody": "Archiving a story keeps it out of your feed without deleting it.",
+    "noSaved": "Nothing saved yet",
+    "noSavedBody": "Save a story and it will be waiting here for you.",
+    "noLikes": "No liked stories",
+    "noLikesBody": "Stories you like will appear here.",
+    "noFollowing": "Your circle is quiet",
+    "noFollowingBody": "Follow writers and their newest stories land here.",
+    "noResults": "Nothing matched",
+    "noResultsBody": "Try a different word, or clear the filter.",
+    "explore": "Explore stories",
+    "noFollowers": "No followers yet",
+    "noBio": "No bio yet",
+    "noBioBody": "Tell readers who you are and what you write about.",
+    "authorHasNoStories": "{{name}} has not published anything yet."
+  },
+  "gate": {
+    "title": "This corner is for members",
+    "body": "Following writers and keeping their stories close is something we save for readers who have made a home here.",
+    "createAccount": "Create an account"
+  },
+  "error": {
+    "generic": "Something went wrong. Please try again.",
+    "network": "We could not reach the server. Check your connection.",
+    "notFoundTitle": "This page does not exist",
+    "notFoundBody": "The link may be broken, or the story may have been removed.",
+    "goHome": "Back to home",
+    "boundaryTitle": "Something broke",
+    "boundaryBody": "The page hit an unexpected error. Reloading usually fixes it.",
+    "reload": "Reload page"
+  },
+  "quiet": {
+    "title": "A quiet corner",
+    "quotes": [
+      "Every story leaves something behind — quiet and lasting, if you let it stay.",
+      "The best stories don't ask to be finished quickly, only to be felt fully.",
+      "Somewhere between the first line and the last, a little of you changes too.",
+      "A story shared slowly is remembered far longer than one read in a hurry.",
+      "Take a quiet breath before you begin. The gentlest stories hold the most.",
+      "You are allowed to write the version nobody asked for.",
+      "The page you abandoned last winter is still waiting, and it has not aged.",
+      "Write the thing you keep explaining to people. That is your subject.",
+      "Nobody remembers a perfect sentence. They remember an honest one.",
+      "A reader forgives almost anything except being bored.",
+      "The story you are afraid to publish is usually the one worth publishing.",
+      "Silence between two paragraphs is part of the writing.",
+      "A scene needs a want and an obstacle. Without both, it is only description.",
+      "Open in motion. Background can wait; a reader who is curious will carry it.",
+      "Cut the first paragraph. Nine times out of ten the story starts in the second.",
+      "Dialogue works when both speakers want different things from the conversation.",
+      "Specific beats vivid: “a chipped blue mug” outlives “a beautiful cup”.",
+      "One strong image is worth three adjectives. Adjectives are a tax on trust.",
+      "Read your draft aloud. Your ear catches what your eye has agreed to ignore.",
+      "Endings rarely need a lesson. They need a last image the reader can keep.",
+      "If a paragraph can be deleted without loss, it was never load-bearing.",
+      "Write the messy draft fast, then edit slow. The two are different jobs.",
+      "Name your file something you can find again. Future you is a stranger.",
+      "Titles are promises. Make one you intend to keep by the final line."
+    ]
+  },
+  "auth": {
+    "loginTitle": "Welcome back",
+    "loginSubtitle": "Sign in to pick up where you left off.",
+    "signupTitle": "Create your account",
+    "signupSubtitle": "It takes less than a minute.",
+    "email": "Email",
+    "password": "Password",
+    "newPassword": "New password",
+    "confirmPassword": "Confirm password",
+    "firstName": "First name",
+    "lastName": "Last name",
+    "forgotPassword": "Forgot your password?",
+    "noAccount": "New here?",
+    "haveAccount": "Already have an account?",
+    "continueWithGoogle": "Continue with Google",
+    "googleUnavailable": "Google sign-in is not configured yet",
+    "or": "or",
+    "loginCta": "Log in",
+    "signupCta": "Create account",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "loginFailed": "Login failed. Check your email and password — if you just signed up, activate your account from the email we sent.",
+    "googleFailed": "Google sign-in failed. Please try again.",
+    "signupFailed": "Sign up failed. Please try again.",
+    "passwordsDoNotMatch": "The two passwords do not match.",
+    "checkEmailTitle": "Check your email",
+    "checkEmailBody": "We sent an activation link to {{email}}. Open it to activate your account, then come back and log in.",
+    "backToLogin": "Back to log in",
+    "forgotTitle": "Reset your password",
+    "forgotBody": "Enter your email and we will send you a reset link.",
+    "sendResetLink": "Send reset link",
+    "resetSentTitle": "Link sent",
+    "resetSentBody": "If an account exists for {{email}}, a reset link is on its way.",
+    "resetTitle": "Choose a new password",
+    "resetCta": "Save new password",
+    "resetDoneTitle": "Password updated",
+    "resetDoneBody": "Redirecting you to log in…",
+    "resetFailed": "This reset link is invalid or has expired.",
+    "activating": "Activating your account…",
+    "activatedTitle": "Account activated",
+    "activatedBody": "You can log in now.",
+    "activationFailedTitle": "Activation failed",
+    "activationFailedBody": "This link is invalid or has already been used.",
+    "confirmingEmail": "Confirming your new email…",
+    "emailChangedTitle": "Email updated",
+    "emailChangedBody": "Log in again with your new address. Redirecting in {{count}}s…",
+    "emailChangeFailedTitle": "Confirmation failed",
+    "panelTagline": "A quiet corner of the internet for stories worth telling.",
+    "strength": {
+      "weak": "Weak",
+      "fair": "Fair",
+      "good": "Good",
+      "strong": "Strong"
+    },
+    "panelWords": [
+      "Write.",
+      "Read.",
+      "Feel.",
+      "Share.",
+      "Begin.",
+      "Follow.",
+      "Reflect.",
+      "Belong."
+    ],
+    "resendTitle": "Resend activation link",
+    "resendBody": "Enter the address you signed up with and we will send the activation link again.",
+    "resendCta": "Send a new link",
+    "resendSentTitle": "Link on its way",
+    "resendSentBody": "If {{email}} belongs to an account that still needs activating, a new link is on its way. Check the spam folder too.",
+    "didntGetIt": "Didn't get the email?",
+    "resendAgain": "Send again",
+    "resendAgainIn_one": "Send again in {{count}} second",
+    "resendAgainIn_other": "Send again in {{count}} seconds",
+    "notActivated": "This account has not been activated yet. Check your inbox for the link we sent when you signed up."
+  },
+  "settings": {
+    "title": "Settings",
+    "profile": "Profile",
+    "profileHint": "How other readers see you.",
+    "account": "Account",
+    "accountHint": "Your name and the handle in your profile URL.",
+    "email": "Email",
+    "emailHint": "Changing it needs confirmation from the new address.",
+    "password": "Password",
+    "danger": "Delete account",
+    "avatar": "Profile picture",
+    "cover": "Cover image",
+    "changeImage": "Change",
+    "removeImage": "Remove",
+    "bio": "Bio",
+    "bioPlaceholder": "A sentence or two about what you write.",
+    "location": "Location",
+    "birthDate": "Date of birth",
+    "website": "Website",
+    "username": "Username",
+    "usernameHint": "Letters, numbers, hyphens and underscores.",
+    "currentEmail": "Current email",
+    "newEmail": "New email",
+    "requestEmailChange": "Send confirmation link",
+    "emailChangeSent": "Confirmation link sent to {{email}}.",
+    "currentPassword": "Current password",
+    "setPasswordTitle": "Set a password",
+    "setPasswordHint": "You signed in with Google, so there is no password on this account yet.",
+    "changePasswordTitle": "Change password",
+    "updatePassword": "Update password",
+    "passwordUpdated": "Password updated.",
+    "profileSaved": "Profile saved.",
+    "accountSaved": "Account saved.",
+    "deleteTitle": "Delete your account",
+    "deleteBody": "This removes your profile, stories, comments and saved items. It cannot be undone.",
+    "deleteConfirmLabel": "Enter your password to confirm",
+    "deleteCta": "Delete account permanently",
+    "deleteNoPassword": "Set a password first — we ask for it before deleting an account.",
+    "imageTooLarge": "The image must be under 10 MB.",
+    "imageWrongType": "Use a JPG, PNG or WEBP image.",
+    "uploadImage": "Upload an image",
+    "dropHint": "or drop one here",
+    "deletedToast": "Your account has been deleted.",
+    "deleteWarning": "Everything you have written will be removed. This cannot be reversed.",
+    "deleteHint": "You will be asked for your password before anything is removed.",
+    "passwordChangedBody": "For your security you will be signed out. Redirecting in {{count}}s…",
+    "nothingChanged": "Nothing to save — no field has changed."
+  },
+  "help": {
+    "title": "Help centre",
+    "subtitle": "Answers to the questions readers and writers ask most.",
+    "searchPlaceholder": "Search help…",
+    "noResults": "Nothing matched “{{query}}”.",
+    "clearSearch": "Clear search",
+    "stillStuck": "Still stuck?",
+    "contactSupport": "Contact support",
+    "categories": [
+      {
+        "id": "writing",
+        "title": "Writing and publishing",
+        "items": [
+          {
+            "q": "What formatting does the editor support?",
+            "a": "Bold, italic, strikethrough and inline code; two heading levels; quotes; bulleted and numbered lists; links; images; and a divider. Undo and redo are in the toolbar, and the usual keyboard shortcuts work."
+          },
+          {
+            "q": "Can I put images inside a story, not just a cover?",
+            "a": "Yes. Use the image button in the editor toolbar. Each image can be up to 10 MB as a JPG, PNG or WEBP, and it uploads as soon as you pick it so you see it in place while you write."
+          },
+          {
+            "q": "What happens to formatting the editor cannot produce?",
+            "a": "It is removed when the story is saved. Only the tags the toolbar can create are stored, which is what keeps every story safe to display — so pasting styled text from another app will keep the words and drop anything unusual."
+          },
+          {
+            "q": "Does StoryHub save my draft automatically?",
+            "a": "Your work is kept in this browser as you type, so a refresh will not lose it. To keep a draft on your account, choose Save as draft — you will find it again under My stories."
+          },
+          {
+            "q": "How many tags can I add?",
+            "a": "Up to ten per story, each under 30 characters. Tags are shared across the whole site, so a short, ordinary word helps readers find you more than an invented one."
+          },
+          {
+            "q": "Is a cover image required?",
+            "a": "No, it is optional. If you add one, keep it under 10 MB as a JPG, PNG or WEBP."
+          },
+          {
+            "q": "Can I write in Arabic?",
+            "a": "Yes. The editor follows the direction of what you type, so an Arabic story lays itself out right-to-left without you choosing anything. You can switch the interface language from the account menu in the top bar."
+          },
+          {
+            "q": "Can I publish fiction or poetry?",
+            "a": "StoryHub is for true stories: things that happened to you, what you learned from them, and what you think. Invented stories and poetry are outside what the site is for, at least for now."
+          },
+          {
+            "q": "What is the difference between archiving and deleting?",
+            "a": "Archiving hides a story from your feed and from readers while keeping it on your account. Deleting removes it permanently and cannot be undone."
+          }
+        ]
+      },
+      {
+        "id": "reading",
+        "title": "Reading and discovery",
+        "items": [
+          {
+            "q": "How is the reading time worked out?",
+            "a": "From the length of the story, the script it is written in, and the images in it. It is an estimate: people read anywhere between 175 and 300 words a minute, so treat it as a rough sense of length rather than a promise."
+          },
+          {
+            "q": "What is the column beside the feed?",
+            "a": "A short summary of what you are looking at — the categories and tags most present in the stories loaded, and the writers behind them. Everything in it is drawn from the feed already on your screen, so it changes as the feed does."
+          },
+          {
+            "q": "How are the writers in that column chosen?",
+            "a": "A writer appears once one of their stories in your feed has drawn at least three likes, or once their identity is verified. It is the best of their stories that counts, never the total across several: five stories with one like each are not the same as one story three people wanted to read, and this list exists to tell those apart. Publishing more does not buy a place, and publishing again never costs one. Among those who qualify, the best-liked come first and the most recent breaks a tie; writers you already follow, and you yourself, are left out."
+          },
+          {
+            "q": "Why does Read more appear on some cards and not others?",
+            "a": "Only when the card is holding text back. A story short enough to fit in the preview has nothing more to show, so it gets no link."
+          },
+          {
+            "q": "What does the check mark next to a name mean?",
+            "a": "That account's identity has been confirmed. It appears beside the name on the profile and anywhere the person is listed."
+          },
+          {
+            "q": "How do I find stories on a subject?",
+            "a": "Search from the top bar, browse Explore by category and tag, or click any category or tag chip on a story card to filter the feed by it."
+          }
+        ]
+      },
+      {
+        "id": "account",
+        "title": "Account and security",
+        "items": [
+          {
+            "q": "Why does signing in say my account is not activated?",
+            "a": "Because your password was correct — that is the only case where we can tell you. Any other failure gives one generic message on purpose: saying “wrong password” rather than “no such account” would let a stranger discover which addresses are registered here. Once you have proved the password is yours, there is nothing left to hide from you."
+          },
+          {
+            "q": "The activation email never arrived. What now?",
+            "a": "Open the resend page and enter the address you signed up with — there is a link to it under the “check your email” message, and another on the login screen if you try to sign in before activating. A new link goes out straight away, and you can ask for another after a minute. Check the spam folder too."
+          },
+          {
+            "q": "How do I change my email address?",
+            "a": "Settings → Email. We send a confirmation link to the new address, and the change only takes effect once you open it."
+          },
+          {
+            "q": "Why am I signed out after changing my password?",
+            "a": "On purpose. Changing a password should end the sessions that were opened with the old one, so you are signed out everywhere and asked to sign in again with the new password."
+          },
+          {
+            "q": "I signed up with Google. Can I add a password?",
+            "a": "Yes. Settings → Password lets you set one, after which either sign-in method works."
+          },
+          {
+            "q": "Can I switch between light and dark?",
+            "a": "Yes, from the account menu in the top bar. There is a System option too, which follows whatever your device is set to."
+          },
+          {
+            "q": "Can I delete my account?",
+            "a": "Yes, permanently, from Settings → Delete account. We ask for your password first because it cannot be undone."
+          }
+        ]
+      },
+      {
+        "id": "privacy",
+        "title": "Privacy",
+        "items": [
+          {
+            "q": "Who can see my date of birth and location?",
+            "a": "Only you. They stay private on your profile even though you can fill them in."
+          },
+          {
+            "q": "Can other people see what I have liked or saved?",
+            "a": "No. Your likes and saved stories are visible to you alone."
+          },
+          {
+            "q": "Who can read a draft?",
+            "a": "Only you, until you publish it. A draft does not appear in any feed, in search, or on your public profile."
+          }
+        ]
+      },
+      {
+        "id": "social",
+        "title": "Following and notifications",
+        "items": [
+          {
+            "q": "What happens when I follow someone?",
+            "a": "Their new stories start appearing in your Following feed, and they are notified that you followed them."
+          },
+          {
+            "q": "Can I comment on any story?",
+            "a": "On any published story, once you are signed in. Comments can be up to 2000 characters, and a reply can be left on a comment but not on another reply — threads stay one level deep so a conversation remains readable."
+          },
+          {
+            "q": "Can I turn specific notifications off?",
+            "a": "Not yet — notification preferences are not available at the moment."
+          }
+        ]
+      },
+      {
+        "id": "about",
+        "title": "About StoryHub",
+        "items": [
+          {
+            "q": "What is StoryHub?",
+            "a": "A quiet place to write stories and read them: true stories from real people — what happened to you, what you achieved, what went wrong and what it taught you, what you think. No algorithm chooses for you, and nothing on the page fights for your attention."
+          },
+          {
+            "q": "Who is behind StoryHub?",
+            "a": "StoryHub is built and run by Mohammed Mohsen, a backend developer. He writes here too — you will find him on the site as {{owner}}."
+          }
+        ]
+      }
+    ]
+  },
+  "explore": {
+    "spotlightLabel": "Not sure where to start?",
+    "spotlightTry": "Try something from",
+    "spotlightCta": "Take me there"
+  },
+  "landing": {
+    "meta": "A place to write stories, and to read them.",
+    "typing": {
+      "opening": "Write something ",
+      "firstHead": "bea",
+      "firstSlip": "tu",
+      "firstRest": "utiful",
+      "second": "honest",
+      "detour": "Don't write to impress anyone.",
+      "final": "Write something that lasts.",
+      "secondStem": "Every story starts as ",
+      "secondWrong": "nothing.",
+      "secondRightHead": "a rough ",
+      "secondRightTail": "draft.",
+      "thirdStem": "Nobody gets it ",
+      "thirdWrong": "perfect immediately.",
+      "thirdRight": "right the first time."
+    },
+    "hero": {
+      "subtitle": "StoryHub is a quiet place to write stories and read them. No noise, and no feed fighting for your attention.",
+      "primary": "Start writing",
+      "secondary": "Browse stories first",
+      "scrollCue": "Scroll down"
+    },
+    "featured": {
+      "eyebrow": "Most liked",
+      "title": "The story readers liked most",
+      "body": "A real story from the site — the one with the most likes so far. Click it to read it.",
+      "more_one": "and one more story in Explore",
+      "more_other": "and {{count}} more stories in Explore"
+    },
+    "editor": {
+      "eyebrow": "The editor",
+      "title": "From a rough draft to a finished story",
+      "body": "Watch: the words are typed, a phrase is selected, a tool is pressed — and the draft becomes a story.",
+      "storyTitle": "On the Way Home"
+    },
+    "notify": {
+      "eyebrow": "After you publish",
+      "title": "Readers respond",
+      "body": "When your story is out, people like it, comment on it, save it and follow you — and each one reaches you as a notification.",
+      "published": "Published",
+      "items": {
+        "like1": {
+          "name": "Sara",
+          "text": "liked your story"
+        },
+        "comment": {
+          "name": "Khalid",
+          "text": "commented: “that last line stopped me”"
+        },
+        "follow": {
+          "name": "Noor",
+          "text": "started following you"
+        },
+        "save": {
+          "name": "Adam",
+          "text": "saved your story"
+        },
+        "like2": {
+          "name": "Lina",
+          "text": "liked your story"
+        }
+      }
+    },
+    "close": {
+      "eyebrow": "Your turn",
+      "title": "The page is yours now",
+      "body": "A blank page, a simple editor, and readers on the other side. That is StoryHub.",
+      "placeholder": "Start your story…",
+      "primary": "Create an account"
+    },
+    "demo": {
+      "stories": [
+        {
+          "title": "On the Way Home",
+          "p1Head": "The rain was li",
+          "p1Slip": "hgt",
+          "p1Rest": "ght, and the street was longer than I remember.",
+          "bold": "longer than I remember",
+          "p2": "I counted the windows as I walked. Forty-one. I had never counted them before.",
+          "italic": "Forty-one.",
+          "quote": "Some streets only get longer when you walk them alone.",
+          "p3": "By the time I reached the door, the rain had stopped, and so had I.",
+          "link": "the rain had stopped"
+        },
+        {
+          "title": "The Last Train",
+          "p1Head": "The platform was em",
+          "p1Slip": "tpy",
+          "p1Rest": "pty except for a man reading a newspaper from last week.",
+          "bold": "from last week",
+          "p2": "He did not look up when the train came. Neither did I.",
+          "italic": "Neither did I.",
+          "quote": "Waiting is easier when someone else is doing it too.",
+          "p3": "We got on through different doors and sat in the same silence.",
+          "link": "the same silence"
+        }
+      ]
+    },
+    "footer": {
+      "stories": "Stories",
+      "madeBy": "Made by"
+    },
+    "topics": {
+      "eyebrow": "Topics",
+      "title": "What people write about here",
+      "body": "The site's real categories and tags. Pick one to see its stories."
+    },
+    "writer": {
+      "eyebrow": "Your page as a writer",
+      "title": "This is how readers see you",
+      "body": "Your stories, your readers, and the badge that confirms it is really you — all on one page.",
+      "bio": "I built StoryHub because I wanted a quiet place to write and read. Backend developer; storyteller when the road is long enough."
+    },
+    "rail": {
+      "label": "Page sections",
+      "hero": "Start",
+      "featured": "Most liked",
+      "topics": "Topics",
+      "editor": "The editor",
+      "notify": "After publishing",
+      "writer": "Your page",
+      "close": "Your turn"
+    }
+  }
+}

@@ -1,0 +1,204 @@
+/* Global element defaults. Everything here is token-driven. */
+
+html {
+  overflow-x: clip;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  line-height: 1.6;
+  background-color: var(--c-canvas);
+  color: var(--c-ink);
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  transition: background-color var(--duration-slow) var(--ease-out),
+    color var(--duration-slow) var(--ease-out);
+}
+
+:where(h1, h2, h3, h4) {
+  font-family: var(--font-display);
+  color: var(--c-ink);
+}
+
+::selection {
+  background-color: var(--c-accent-subtle);
+  color: var(--c-accent-on-subtle);
+}
+
+/* A visible focus indicator is non-negotiable, but only for keyboard users —
+   and there must be exactly one of it.
+
+   Buttons, links and anything else with no border of its own get the offset
+   ring. Form controls already have a border, so a ring on top of it is the
+   doubled edge — this file removes the ring for them, and each control turns
+   its own border accent-coloured. That half has to be a utility: this file is
+   in @layer base, and a layered declaration never beats an unlayered utility
+   like border-transparent, however specific it is. */
+:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 2px;
+  border-radius: var(--radius-xs);
+}
+
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+[contenteditable]:focus-visible {
+  outline: none;
+}
+
+:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* Honoured once, globally — no component checks for it. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Scrollbars tuned to the cool palette rather than the OS default. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--c-border-strong) transparent;
+}
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+*::-webkit-scrollbar-thumb {
+  background-color: var(--c-border-strong);
+  border-radius: 9999px;
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Rich text produced by the editor. The only place where element selectors
+   are allowed to style content, because the markup is user-authored. */
+.prose-story {
+  font-size: var(--text-prose);
+  line-height: 1.75;
+  color: var(--c-ink-secondary);
+  max-width: var(--measure-prose);
+}
+.prose-story > * + * {
+  margin-block-start: 1.5em;
+}
+.prose-story h2 {
+  font-size: var(--text-h2);
+  line-height: 1.25;
+  font-weight: 600;
+  color: var(--c-ink);
+  margin-block-start: 2em;
+}
+.prose-story h3 {
+  font-size: var(--text-h3);
+  line-height: 1.35;
+  font-weight: 600;
+  color: var(--c-ink);
+  margin-block-start: 1.75em;
+}
+.prose-story strong {
+  color: var(--c-ink);
+  font-weight: 600;
+}
+.prose-story a {
+  color: var(--c-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+.prose-story a:hover {
+  color: var(--c-accent-hover);
+}
+.prose-story blockquote {
+  border-inline-start: 3px solid var(--c-accent);
+  padding-inline-start: 1.25em;
+  color: var(--c-ink);
+  font-style: italic;
+}
+.prose-story ul,
+.prose-story ol {
+  padding-inline-start: 1.5em;
+}
+.prose-story ul {
+  list-style: disc;
+}
+.prose-story ol {
+  list-style: decimal;
+}
+.prose-story li + li {
+  margin-block-start: 0.5em;
+}
+.prose-story img {
+  border-radius: var(--radius-lg);
+  width: 100%;
+  height: auto;
+}
+.prose-story hr {
+  border: none;
+  border-block-start: 1px solid var(--c-border);
+  margin-block: 2.5em;
+}
+.prose-story code {
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 0.9em;
+  background-color: var(--c-surface-subtle);
+  padding: 0.15em 0.4em;
+  border-radius: var(--radius-xs);
+  color: var(--c-ink);
+}
+.prose-story pre {
+  background-color: var(--c-surface-subtle);
+  padding: 1em 1.25em;
+  border-radius: var(--radius-lg);
+  overflow-x: auto;
+}
+.prose-story pre code {
+  background: none;
+  padding: 0;
+}
+
+/* Editor placeholder, driven by the TipTap placeholder extension. */
+.tiptap p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: inline-start;
+  color: var(--c-ink-muted);
+  pointer-events: none;
+  height: 0;
+}
+
+/* Skeleton shimmer — one definition, used by every loading state. */
+@keyframes skeleton-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+.skeleton {
+  background-color: var(--c-surface-muted);
+  border-radius: var(--radius-sm);
+  animation: skeleton-pulse 1.6s var(--ease-in-out) infinite;
+}

@@ -1,305 +1,365 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate, useParams, useSearchParams, useLocation, Link } from "react-router-dom";
-import { useStory, useLikeStoryDetail, useBookmarkStoryDetail, useFollowUserDetail } from "../hooks/useStory";
-import { useArchiveStory, useDeleteStory } from "../hooks/useStoryActions";
-import { useClickOutside } from "../hooks/useClickOutside";
-import { GlassModal } from "../components/ui/GlassModal";
-import { useComments, useCreateComment } from "../hooks/useComments";
-import { useAuthStore } from "../store/authStore";
-import { mediaUrl } from "../lib/media";
-import { useProfileLink } from "../lib/profileLink";
-import { CommentComposer, type CommentComposerHandle } from "../components/story/CommentComposer";
-import { CommentItem } from "../components/story/CommentItem";
-import { ImageLightbox } from "../components/ui/ImageLightbox";
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import {
+  Archive,
+  ArrowLeft,
+  Bookmark,
+  Heart,
+  Link2,
+  MessageCircle,
+  MoreVertical,
+  Pencil,
+  Trash2,
+} from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
+import { cn } from "@/lib/cn";
+import { excerpt, fullDate, readTimeMinutes } from "@/lib/format";
+import { mediaUrl } from "@/lib/media";
+import { useProfileLink } from "@/lib/profileLink";
+import { useAuthStore } from "@/store/authStore";
+import {
+  Avatar,
+  Button,
+  EmptyState,
+  IconButton,
+  Menu,
+  MenuContent,
+  MenuItem,
+  MenuSeparator,
+  MenuTrigger,
+  Modal,
+  Skeleton,
+  Spinner,
+  ZoomableImage,
+} from "@/components/ui";
+import { PageContainer } from "@/components/PageContainer";
+import { PageMeta } from "@/components/PageMeta";
+import { FollowButton } from "@/components/profile/FollowButton";
+import { ReadingProgress } from "@/components/story/ReadingProgress";
+import { StoryContent } from "@/components/story/StoryContent";
+import { CommentComposer, type CommentComposerHandle } from "@/components/story/CommentComposer";
+import { CommentItem } from "@/components/story/CommentItem";
+import { useStory } from "@/hooks/useStory";
+import { useComments, useCreateComment } from "@/hooks/useComments";
+import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
+import {
+  useArchiveStory,
+  useBookmarkStory,
+  useDeleteStory,
+  useLikeStory,
+} from "@/hooks/useStoryActions";
 
 export function StoryDetail() {
   const { slug = "" } = useParams();
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
-  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
-  const currentUser = useAuthStore((s) => s.user);
-
-  const { data: story, isLoading } = useStory(slug);
-  const likeMutation = useLikeStoryDetail(slug);
-  const bookmarkMutation = useBookmarkStoryDetail(slug);
-  const followMutation = useFollowUserDetail(slug);
-  const archiveMutation = useArchiveStory();
-  const deleteMutation = useDeleteStory();
-  const [ownerMenuOpen, setOwnerMenuOpen] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
-  const ownerMenuRef = useRef<HTMLDivElement>(null);
-  useClickOutside(ownerMenuRef, () => setOwnerMenuOpen(false));
-
-  const { data: commentsData, fetchNextPage, hasNextPage, isFetchingNextPage } = useComments(slug);
-  const createComment = useCreateComment(slug);
-  const comments = commentsData?.pages.flatMap((p) => p.results) ?? [];
-  const totalComments = commentsData?.pages[0]?.count ?? 0;
-
-  const composerRef = useRef<CommentComposerHandle>(null);
-  const [lightboxOpen, setLightboxOpen] = useState(false);
-  const commentsSectionRef = useRef<HTMLDivElement>(null);
-  const loadMoreRef = useRef<HTMLDivElement>(null);
   const profileLink = useProfileLink();
 
-  const openCommentId = searchParams.get("openComment");
-  const openParentId = searchParams.get("openParent");
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const currentUsername = useAuthStore((s) => s.user?.username);
 
+  const { data: story, isLoading, isError } = useStory(slug);
+  const like = useLikeStory();
+  const bookmark = useBookmarkStory();
+  const archive = useArchiveStory();
+  const remove = useDeleteStory();
+
+  const comments = useComments(slug);
+  const createComment = useCreateComment(slug);
+  const commentItems = comments.data?.pages.flatMap((page) => page.results) ?? [];
+  const totalComments = comments.data?.pages[0]?.count ?? 0;
+
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const composerRef = useRef<CommentComposerHandle>(null);
+  const commentsRef = useRef<HTMLElement>(null);
+  const sentinelRef = useInfiniteScroll({
+    hasNextPage: comments.hasNextPage,
+    isFetchingNextPage: comments.isFetchingNextPage,
+    fetchNextPage: comments.fetchNextPage,
+  });
+
+  const openComment = searchParams.get("openComment");
+  const openParent = searchParams.get("openParent");
+  const loadedCount = commentItems.length;
+
+  // Deep links from notifications land either on a specific comment or on the
+  // comments section as a whole.
   useEffect(() => {
-    if (openCommentId && !comments.length) return;
-
-    if (openCommentId) {
-      const el = document.getElementById(`comment-${openCommentId}`);
-      if (el) {
-        el.scrollIntoView({ behavior: "smooth", block: "center" });
-        const bubble = el.querySelector<HTMLElement>(".comment-bubble") ?? el;
-        bubble.classList.add("comment-flash");
-        setTimeout(() => bubble.classList.remove("comment-flash"), 1800);
+    if (openComment) {
+      const target = document.getElementById(`comment-${openComment}`);
+      if (target) {
+        target.scrollIntoView({ behavior: "smooth", block: "center" });
         return;
       }
     }
-
-    if (location.hash === "#comments") {
-      commentsSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-      if (isAuthenticated) {
-        setTimeout(() => composerRef.current?.focus(), 400);
-      }
+    if (location.hash === "#comments" && loadedCount >= 0) {
+      commentsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     }
-  }, [comments.length, openCommentId, location.hash, isAuthenticated, isLoading]);
+  }, [openComment, location.hash, loadedCount]);
 
-  useEffect(() => {
-    const el = loadMoreRef.current;
-    if (!el) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0].isIntersecting && hasNextPage && !isFetchingNextPage) fetchNextPage();
-      },
-      { rootMargin: "400px" }
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      toast.success(t("story.linkCopied"));
+    } catch {
+      toast.error(t("error.generic"));
+    }
+  }
+
+  function requireAuth(action: () => void) {
+    if (!isAuthenticated) {
+      navigate("/login");
+      return;
+    }
+    action();
+  }
+
+  function focusComposer() {
+    commentsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (isAuthenticated) window.setTimeout(() => composerRef.current?.focus(), 350);
+  }
 
   if (isLoading) {
-    return <p className="text-center text-on-surface-variant py-20 w-full">Loading...</p>;
-  }
-  if (!story) {
-    return <p className="text-center text-on-surface-variant py-20 w-full">Story not found</p>;
+    return (
+      <PageContainer width="prose">
+        <div role="status" aria-busy="true" className="flex flex-col gap-5">
+          <Skeleton className="h-4 w-24 rounded-full" />
+          <Skeleton className="h-9 w-4/5 rounded-lg" />
+          <Skeleton className="aspect-video w-full rounded-lg" />
+          <Skeleton className="h-3 w-full rounded-full" />
+          <Skeleton className="h-3 w-full rounded-full" />
+          <Skeleton className="h-3 w-2/3 rounded-full" />
+        </div>
+      </PageContainer>
+    );
   }
 
-  const isOwnStory = isAuthenticated && currentUser?.username === story.username;
-  const readTime = Math.max(1, Math.round(story.content.trim().split(/\s+/).length / 200));
+  if (isError || !story) {
+    return (
+      <PageContainer width="prose">
+        <PageMeta title={t("error.notFoundTitle")} noIndex />
+        <EmptyState
+          icon={MessageCircle}
+          title={t("error.notFoundTitle")}
+          body={t("error.notFoundBody")}
+          action={
+            <Button variant="secondary" shape="pill" onClick={() => navigate("/")}>
+              {t("error.goHome")}
+            </Button>
+          }
+        />
+      </PageContainer>
+    );
+  }
 
-  function handleLike() {
-    if (!isAuthenticated) return navigate("/login");
-    likeMutation.mutate();
-  }
-  function handleBookmark() {
-    if (!isAuthenticated) return navigate("/login");
-    bookmarkMutation.mutate();
-  }
-  function handleFollow() {
-    if (!isAuthenticated) return navigate("/follow-required");
-    followMutation.mutate(story.username);
-  }
-  function handleCommentClick() {
-    commentsSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-    if (isAuthenticated) setTimeout(() => composerRef.current?.focus(), 400);
-  }
+  const isOwn = isAuthenticated && currentUsername === story.username;
+  const cover = mediaUrl(story.cover);
 
   return (
-    <div className="flex flex-col w-full max-w-[800px] mx-auto animate-in fade-in duration-500">
-      <div className="mb-8">
-        <button
-          onClick={() => navigate(-1)}
-          className="flex items-center gap-2 text-on-surface-variant hover:text-primary transition-colors group"
-        >
-          <span className="material-symbols-outlined group-hover:-translate-x-1 transition-transform">arrow_back</span>
-          <span className="font-label-sm">Back to feed</span>
-        </button>
-      </div>
+    <PageContainer width="prose">
+      <ReadingProgress />
+      <PageMeta
+        title={story.title}
+        description={excerpt(story.content, 155)}
+        image={cover}
+        noIndex={story.status !== "Published"}
+      />
 
-      <div className="flex items-center justify-between mb-8">
-        <Link to={profileLink(story.username)} className="flex items-center gap-4 hover:opacity-80 transition-opacity">
-          <div className="w-12 h-12 rounded-full overflow-hidden ring-2 ring-primary/10 ring-offset-2 bg-surface-variant flex items-center justify-center">
-            {mediaUrl(story.avatar) ? (
-              <img src={mediaUrl(story.avatar)} alt={story.username} className="w-full h-full object-cover" />
-            ) : (
-              <span className="material-symbols-outlined text-on-surface-variant">person</span>
-            )}
-          </div>
-          <div className="flex flex-col">
-            <span className="font-bold text-on-surface text-body-lg">{story.full_name}</span>
-            <span className="text-xs text-on-surface-variant">{formatDate(story.created_at)} • {readTime} min read</span>
+      <Button
+        variant="ghost"
+        size="sm"
+        className="-ms-3 mb-6"
+        onClick={() => navigate(-1)}
+      >
+        <ArrowLeft size={16} aria-hidden="true" className="rtl:-scale-x-100" />
+        {t("story.backToFeed")}
+      </Button>
+
+      <header className="mb-7 flex items-center gap-3">
+        <Link to={profileLink(story.username)} className="flex min-w-0 items-center gap-3">
+          <Avatar
+              src={story.avatar}
+              name={story.full_name}
+              size="md"
+              verified={story.is_verified}
+              badgeRing="text-canvas"
+            />
+          <div className="min-w-0">
+            <p className="truncate text-body-sm font-semibold text-ink">
+              <bdi>{story.full_name}</bdi>
+            </p>
+            <p className="text-caption text-ink-muted">
+              <time dateTime={story.created_at}>{fullDate(story.created_at)}</time>
+              {" · "}
+              {t("common.minRead", { count: readTimeMinutes(story.content) })}
+            </p>
           </div>
         </Link>
 
-        {isOwnStory ? (
-          <div className="relative" ref={ownerMenuRef}>
-            <button
-              onClick={() => setOwnerMenuOpen((o) => !o)}
-              className="w-9 h-9 flex items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors"
-            >
-              <span className="material-symbols-outlined text-[22px]">more_vert</span>
-            </button>
-            {ownerMenuOpen && (
-              <div className="absolute right-0 top-11 w-44 bg-surface-container-lowest border border-outline-variant/20 rounded-xl shadow-xl z-20 overflow-hidden">
-                <button
-                  onClick={() => {
-                    setOwnerMenuOpen(false);
-                    navigate(`/write/${slug}`);
-                  }}
-                  className="w-full flex items-center gap-2 px-4 py-2.5 text-body-md text-on-surface hover:bg-primary/5 hover:text-primary transition-colors"
+        <div className="ms-auto flex shrink-0 items-center gap-2">
+          {isOwn ? (
+            <Menu>
+              <MenuTrigger asChild>
+                <IconButton label={t("story.moreActions")} size="sm">
+                  <MoreVertical size={18} aria-hidden="true" />
+                </IconButton>
+              </MenuTrigger>
+              <MenuContent>
+                <MenuItem onSelect={() => navigate(`/write/${story.slug}`)}>
+                  <Pencil size={15} aria-hidden="true" />
+                  {t("common.edit")}
+                </MenuItem>
+                <MenuItem
+                  disabled={story.status === "Archived" || archive.isPending}
+                  onSelect={() => archive.mutate(story.slug, { onSuccess: () => navigate("/") })}
                 >
-                  <span className="material-symbols-outlined text-[18px]">edit</span> Edit
-                </button>
-                <button
-                  onClick={() => {
-                    setOwnerMenuOpen(false);
-                    archiveMutation.mutate(slug, { onSuccess: () => navigate("/") });
-                  }}
-                  disabled={archiveMutation.isPending || story.status === "Archived"}
-                  className="w-full flex items-center gap-2 px-4 py-2.5 text-body-md text-on-surface hover:bg-primary/5 hover:text-primary transition-colors disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-on-surface"
-                >
-                  <span className="material-symbols-outlined text-[18px]">archive</span>
-                  {archiveMutation.isPending ? "Archiving..." : story.status === "Archived" ? "Archived" : "Archive"}
-                </button>
-                <button
-                  onClick={() => {
-                    setOwnerMenuOpen(false);
-                    setConfirmDelete(true);
-                  }}
-                  className="w-full flex items-center gap-2 px-4 py-2.5 text-body-md text-error hover:bg-error/5 transition-colors"
-                >
-                  <span className="material-symbols-outlined text-[18px]">delete</span> Delete
-                </button>
-              </div>
-            )}
-          </div>
-        ) : (
-          <button
-            onClick={handleFollow}
-            className={
-              story.is_following
-                ? "rounded-full text-primary text-xs border border-primary/20 bg-primary/10 hover:bg-primary/20 hover:scale-105 transition-all py-2 px-8 font-bold"
-                : "rounded-full text-primary text-xs border border-primary/20 backdrop-blur-sm hover:bg-primary/20 hover:scale-105 transition-all bg-primary/5 py-2 px-8"
-            }
-          >
-            {story.is_following ? "Following" : "Follow"}
-          </button>
-        )}
-      </div>
-
-      <article className="mb-12">
-        <h1 className="font-display-lg text-on-surface mb-8 leading-tight text-[36px] font-semibold">{story.title}</h1>
-        {story.cover && (
-          <button
-            type="button"
-            onClick={() => setLightboxOpen(true)}
-            className="w-full aspect-video rounded-3xl overflow-hidden mb-10 shadow-xl bg-surface-variant block cursor-zoom-in group relative"
-          >
-            <img src={mediaUrl(story.cover)} alt={story.title} className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-500" />
-            <span className="absolute bottom-4 right-4 w-9 h-9 flex items-center justify-center rounded-full bg-black/40 text-white opacity-0 group-hover:opacity-100 transition-opacity">
-              <span className="material-symbols-outlined text-[18px]">zoom_in</span>
-            </span>
-          </button>
-        )}
-        <div className="font-body-lg text-body-lg text-on-surface-variant leading-relaxed space-y-6">
-          {story.content.split("\n").filter(Boolean).map((para, i) => (
-            <p key={i}>{para}</p>
-          ))}
+                  <Archive size={15} aria-hidden="true" />
+                  {story.status === "Archived" ? t("common.archived") : t("common.archive")}
+                </MenuItem>
+                <MenuSeparator />
+                <MenuItem danger onSelect={() => setConfirmDelete(true)}>
+                  <Trash2 size={15} aria-hidden="true" />
+                  {t("common.delete")}
+                </MenuItem>
+              </MenuContent>
+            </Menu>
+          ) : (
+            <FollowButton username={story.username} isFollowing={story.is_following} />
+          )}
         </div>
+      </header>
+
+      <article>
+        <h1 dir="auto" className="mb-6 text-h1 text-ink">{story.title}</h1>
+
+        {cover && (
+          <ZoomableImage
+            src={cover}
+            alt={story.title}
+            width={680}
+            height={383}
+            className="mb-8 aspect-video w-full rounded-lg"
+          />
+        )}
+
+        <StoryContent content={story.content} />
       </article>
 
-      <div className="flex items-center justify-between py-6 border-y border-outline-variant/20 mb-12">
-        <div className="flex items-center gap-8">
-          <button
-            onClick={handleLike}
-            className={`flex items-center gap-2 transition-colors group`}
-          >
-            <span
-              className="material-symbols-outlined group-hover:scale-110 transition-transform"
-              style={story.is_liked ? { fontVariationSettings: '"FILL" 1', color: "var(--color-error)" } : undefined}
-            >
-              favorite
-            </span>
-            <span className="font-label-sm">{story.likes_count}</span>
-          </button>
-          <button onClick={handleCommentClick} className="flex items-center gap-2 text-on-surface-variant hover:text-primary transition-colors group">
-            <span className="material-symbols-outlined group-hover:scale-110 transition-transform">chat_bubble</span>
-            <span className="font-label-sm">{story.comments_count}</span>
-          </button>
-        </div>
-        <button
-          onClick={handleBookmark}
-          className={isAuthenticated ? "text-on-surface-variant hover:text-primary transition-colors" : "text-on-surface-variant/50 cursor-not-allowed"}
+      <div className="my-8 flex items-center gap-1 border-y border-border py-3">
+        <Button
+          variant="ghost"
+          shape="pill"
+          aria-pressed={story.is_liked}
+          aria-label={story.is_liked ? t("story.unlike") : t("story.like")}
+          onClick={() => requireAuth(() => like.mutate(story))}
+          className={cn(story.is_liked && "text-danger hover:text-danger")}
         >
-          <span
-            className="material-symbols-outlined"
-            style={story.is_saved ? { fontVariationSettings: '"FILL" 1', color: "var(--color-primary)" } : undefined}
+          <Heart size={18} aria-hidden="true" fill={story.is_liked ? "currentColor" : "none"} />
+          <span className="tabular-nums">{story.likes_count}</span>
+        </Button>
+
+        <Button variant="ghost" shape="pill" onClick={focusComposer}>
+          <MessageCircle size={18} aria-hidden="true" />
+          <span className="tabular-nums">{story.comments_count}</span>
+        </Button>
+
+        <div className="ms-auto flex items-center gap-1">
+          <IconButton label={t("story.copyLink")} size="sm" onClick={() => void copyLink()}>
+            <Link2 size={17} aria-hidden="true" />
+          </IconButton>
+          <IconButton
+            label={story.is_saved ? t("story.unbookmark") : t("story.bookmark")}
+            size="sm"
+            aria-pressed={story.is_saved}
+            onClick={() => requireAuth(() => bookmark.mutate(story))}
+            className={cn(story.is_saved && "text-accent")}
           >
-            bookmark
-          </span>
-        </button>
+            <Bookmark size={17} aria-hidden="true" fill={story.is_saved ? "currentColor" : "none"} />
+          </IconButton>
+        </div>
       </div>
 
-      <section id="comments" ref={commentsSectionRef} className="pb-20 scroll-mt-24">
-        {isAuthenticated && (
-          <CommentComposer
-            ref={composerRef}
-            variant="comment"
-            isPending={createComment.isPending}
-            onSubmit={(content) => createComment.mutate({ content })}
-          />
+      <section id="comments" ref={commentsRef} className="scroll-mt-20 pb-10">
+        <h2 className="mb-5 text-h3 text-ink">{t("story.responses", { count: totalComments })}</h2>
+
+        {isAuthenticated ? (
+          <div className="mb-8">
+            <CommentComposer
+              ref={composerRef}
+              variant="comment"
+              isPending={createComment.isPending}
+              onSubmit={(content) => createComment.mutate({ content })}
+            />
+          </div>
+        ) : (
+          <div className="mb-8 rounded-lg border border-border bg-surface-subtle p-4 text-center">
+            <p className="text-body-sm text-ink-muted">
+              <Link to="/login" className="font-semibold text-accent hover:underline">
+                {t("nav.login")}
+              </Link>{" "}
+              {t("comments.loginToComment")}
+            </p>
+          </div>
         )}
 
-        <h3 className="font-headline-md text-headline-md font-semibold text-on-surface mb-8">Responses ({totalComments})</h3>
-
-        {comments.map((comment) => (
-          <CommentItem
-            key={comment.id}
-            comment={comment}
-            storySlug={slug}
-            forceOpenReplies={openParentId === comment.id || openCommentId === comment.id}
-          />
-        ))}
-
-        {!comments.length && (
-          <p className="text-on-surface-variant text-body-md">No comments yet. Be the first to comment.</p>
+        {comments.isLoading ? (
+          <div className="flex flex-col gap-5" role="status" aria-busy="true">
+            {[0, 1, 2].map((index) => (
+              <div key={index} className="flex gap-3">
+                <Skeleton className="size-10 shrink-0 rounded-full" />
+                <Skeleton className="h-20 flex-1 rounded-lg" />
+              </div>
+            ))}
+          </div>
+        ) : commentItems.length ? (
+          <div className="flex flex-col gap-6">
+            {commentItems.map((comment) => (
+              <CommentItem
+                key={comment.id}
+                comment={comment}
+                storySlug={slug}
+                forceOpenReplies={openParent === comment.id || openComment === comment.id}
+              />
+            ))}
+          </div>
+        ) : (
+          <p className="text-body-sm text-ink-muted">{t("comments.empty")}</p>
         )}
 
-        <div ref={loadMoreRef} className="h-4" />
-        {isFetchingNextPage && <p className="text-center text-xs text-on-surface-variant py-4">Loading more...</p>}
+        <div ref={sentinelRef} aria-hidden="true" className="h-1" />
+        {comments.isFetchingNextPage && (
+          <div className="flex justify-center py-4 text-ink-muted" role="status">
+            <Spinner size={18} />
+          </div>
+        )}
       </section>
 
-      {lightboxOpen && story.cover && (
-        <ImageLightbox src={mediaUrl(story.cover)!} alt={story.title} onClose={() => setLightboxOpen(false)} />
-      )}
-
-      <GlassModal open={confirmDelete} onClose={() => setConfirmDelete(false)} title="Delete story?">
-        <p className="text-body-md text-on-surface-variant mb-6">
-          This action is permanent and cannot be undone. Are you sure you want to delete "{story.title}"?
+      <Modal
+        open={confirmDelete}
+        onOpenChange={setConfirmDelete}
+        title={t("story.deleteTitle")}
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setConfirmDelete(false)}>
+              {t("common.cancel")}
+            </Button>
+            <Button
+              variant="danger"
+              loading={remove.isPending}
+              onClick={() => remove.mutate(story.slug, { onSuccess: () => navigate("/") })}
+            >
+              {t("story.deleteConfirm")}
+            </Button>
+          </>
+        }
+      >
+        <p className="text-body-sm text-ink-secondary">
+          {t("story.deleteBody", { title: story.title })}
         </p>
-        <div className="flex gap-3 justify-end">
-          <button
-            onClick={() => setConfirmDelete(false)}
-            className="px-4 py-2 rounded-full border border-outline-variant text-on-surface-variant text-label-sm hover:bg-surface-container-low transition-colors"
-          >
-            Cancel
-          </button>
-          <button
-            onClick={() => deleteMutation.mutate(slug, { onSuccess: () => navigate("/") })}
-            disabled={deleteMutation.isPending}
-            className="px-4 py-2 rounded-full bg-error text-on-error text-label-sm font-bold hover:opacity-90 transition-opacity disabled:opacity-50"
-          >
-            {deleteMutation.isPending ? "Deleting..." : "Yes, delete"}
-          </button>
-        </div>
-      </GlassModal>
-    </div>
+      </Modal>
+    </PageContainer>
   );
-}
-
-function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
 }

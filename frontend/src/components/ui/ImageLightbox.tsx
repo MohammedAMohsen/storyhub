@@ -1,30 +1,54 @@
-import { createPortal } from "react-dom";
 import { useEffect } from "react";
+import { createPortal } from "react-dom";
+import { X } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
-export function ImageLightbox({ src, alt, onClose }: { src: string; alt: string; onClose: () => void }) {
+export function ImageLightbox({
+  src,
+  alt,
+  onClose,
+}: {
+  src: string;
+  alt: string;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+
   useEffect(() => {
-    function handleKey(e: KeyboardEvent) {
-      if (e.key === "Escape") onClose();
-    }
-    document.addEventListener("keydown", handleKey);
-    return () => document.removeEventListener("keydown", handleKey);
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", onKey);
+    // Stop the page behind from scrolling while the image is open.
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = previous;
+    };
   }, [onClose]);
 
   return createPortal(
-    <div className="fixed inset-0 z-[300] flex items-center justify-center p-4 animate-in fade-in duration-200">
-      <div className="absolute inset-0 bg-black/85 backdrop-blur-md" onClick={onClose} />
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={alt}
+      style={{ zIndex: "var(--z-lightbox)" }}
+      className="fixed inset-0 flex items-center justify-center p-4 animate-fade-in"
+    >
+      <div className="absolute inset-0 bg-scrim-strong backdrop-blur-md" onClick={onClose} />
       <button
+        type="button"
         onClick={onClose}
-        aria-label="Close"
-        className="absolute top-6 right-6 w-11 h-11 flex items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20 transition-colors z-10"
+        aria-label={t("common.close")}
+        className="absolute end-5 top-5 flex size-10 items-center justify-center rounded-full bg-white/10 text-white transition-colors duration-150 hover:bg-white/20"
       >
-        <span className="material-symbols-outlined text-[24px]">close</span>
+        <X size={20} aria-hidden="true" />
       </button>
       <img
         src={src}
         alt={alt}
-        onClick={(e) => e.stopPropagation()}
-        className="relative max-w-[90vw] max-h-[85vh] object-contain rounded-lg shadow-2xl animate-in zoom-in-95 duration-300"
+        className="relative max-h-[85vh] max-w-[90vw] rounded-lg object-contain"
       />
     </div>,
     document.body

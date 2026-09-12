@@ -24,15 +24,37 @@ function patchItemByUsername(item: unknown, username: string, patch: Partial<Sto
   return item;
 }
 
+/** A page of any paginated endpoint this app reads. */
+interface ResultsPage {
+  results: unknown[];
+}
+
+/** The shape react-query stores for an infinite query. */
+interface InfiniteData {
+  pages: unknown[];
+}
+
+function isInfinite(data: object): data is InfiniteData {
+  return Array.isArray((data as { pages?: unknown }).pages);
+}
+
+function isResultsPage(page: unknown): page is ResultsPage {
+  return (
+    typeof page === "object" &&
+    page !== null &&
+    Array.isArray((page as { results?: unknown }).results)
+  );
+}
+
 function forEachStoryCache(queryClient: QueryClient, mutate: (item: unknown) => unknown) {
   queryClient.getQueryCache().getAll().forEach((query) => {
-    const data = query.state.data as any;
+    const data = query.state.data;
     if (!data || typeof data !== "object") return;
 
-    if (Array.isArray(data.pages)) {
+    if (isInfinite(data)) {
       let changed = false;
-      const newPages = data.pages.map((page: any) => {
-        if (!page || !Array.isArray(page.results)) return page;
+      const newPages = data.pages.map((page) => {
+        if (!isResultsPage(page)) return page;
         const newResults = page.results.map((item: unknown) => {
           const updated = mutate(item);
           if (updated !== item) changed = true;

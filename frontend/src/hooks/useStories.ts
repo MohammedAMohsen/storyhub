@@ -20,7 +20,7 @@ export function useStories(feed: Feed, filters: StoryFilters = {}) {
       const { data } = await api.get<PaginatedResponse<Story>>(endpoint, {
         params: {
           page: pageParam,
-          category__name: filters.category || undefined,
+          category__slug: filters.category || undefined,
           tags__name: filters.tag || undefined,
           search: filters.search || undefined,
         },

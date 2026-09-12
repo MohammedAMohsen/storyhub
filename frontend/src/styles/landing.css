@@ -1,0 +1,538 @@
+/* The visitor page only. Everything here is token-driven, and every animation
+   is already covered by the global prefers-reduced-motion rule in base.css. */
+
+/* ── the glass frame ──────────────────────────────────────────────────────
+   The edge is the identity. A 1.5px stroke — one pixel is a hairline and
+   disappears against the fill; two reads as a box — drawn with a conic
+   gradient that carries the brand teal around the card: the accent, a
+   lighter teal, a pale mint, and one quiet neutral stretch so the ring is not
+   a solid neon band. The gradient turns, slowly, so the bright part travels
+   round the edge. That is the "flowing" quality, and it costs nothing: one
+   registered custom property and one keyframe.
+
+   Two backgrounds: the fill clipped to the padding box, the gradient to the
+   border box — the border itself is transparent and the gradient shows
+   through it. A ring this thin cannot band, whatever the ground.
+
+   The rest is what makes it glass rather than a card with a coloured edge:
+   a fill a few percent lighter than the ground, a line of light along the
+   top edge, a soft neutral shadow. No glow anywhere. That belongs to the
+   seams. */
+@property --glass-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes glass-flow {
+  to {
+    --glass-angle: 360deg;
+  }
+}
+
+.glass-frame {
+  --glass-fill: color-mix(in oklab, var(--c-surface) 82%, transparent);
+  /* The teal is mixed a good way toward the neutral edge colour before it is
+     used. At full strength the ring was a signal light; at this strength it
+     is a tint the edge carries — clearly the brand, clearly not shouting. */
+  --glass-teal: color-mix(in oklab, var(--c-accent) 58%, var(--c-border-strong));
+  --glass-teal-light: color-mix(in oklab, var(--c-accent-hover) 48%, var(--c-border-strong));
+  --glass-mint: color-mix(in oklab, var(--c-accent) 26%, var(--c-surface-muted));
+  --glass-quiet: var(--c-border-strong);
+  /* Two pixels: one is a hairline that vanishes against the fill, three is
+     a frame. Two is an edge you can see without looking for it. */
+  --glass-edge: 2px;
+
+  position: relative;
+  isolation: isolate;
+  border: 0;
+  border-radius: var(--radius-xl);
+  background: var(--glass-fill);
+  backdrop-filter: blur(12px) saturate(1.15);
+  -webkit-backdrop-filter: blur(12px) saturate(1.15);
+  box-shadow:
+    inset 0 2.5px 0 color-mix(in oklab, white 45%, transparent),
+    var(--e-md);
+}
+
+/* The ring is its own layer, masked down to the edge. It cannot be a
+   border-box background: the fill above it is translucent — that is what
+   makes it glass — and the gradient showed straight through it across the
+   whole card. Here the gradient is painted on a pseudo-element and everything
+   but the outer 1.5px is masked away, so the card's fill is untouched and the
+   colour exists only where the edge is. `inset: 0` keeps it inside the
+   padding box, which is what an `overflow: hidden` card clips to; and z-index
+   one lifts it over an image that runs to the edge. */
+.glass-frame::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  padding: var(--glass-edge);
+  pointer-events: none;
+  background: conic-gradient(
+    from var(--glass-angle),
+    var(--glass-teal) 0deg,
+    var(--glass-teal-light) 50deg,
+    var(--glass-mint) 95deg,
+    var(--glass-quiet) 150deg,
+    var(--glass-quiet) 210deg,
+    var(--glass-mint) 260deg,
+    var(--glass-teal-light) 310deg,
+    var(--glass-teal) 360deg
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  animation: glass-flow 16s linear infinite;
+}
+
+/* Dark mode is where glass earns its keep: the fill is a lift of a few
+   percent over the canvas, the top edge catches a little more light, and the
+   teal — the bright one in this theme — reads without any help. */
+.dark .glass-frame {
+  --glass-fill: color-mix(in oklab, var(--c-on-panel) 5.5%, transparent);
+  --glass-teal: color-mix(in oklab, var(--c-accent) 52%, var(--c-border-strong));
+  --glass-teal-light: color-mix(in oklab, var(--c-accent-hover) 42%, var(--c-border-strong));
+  --glass-mint: color-mix(in oklab, var(--c-accent) 30%, var(--c-surface-muted));
+  --glass-quiet: color-mix(in oklab, var(--c-on-panel) 18%, transparent);
+  box-shadow:
+    inset 0 2.5px 0 color-mix(in oklab, var(--c-on-panel) 12%, transparent),
+    0 24px 48px -32px rgb(0 0 0 / 0.9);
+}
+
+/* ── the sheet ────────────────────────────────────────────────────────────
+   The three middle sections travel as one opaque sheet over the plane. The
+   hero is pinned beneath it and the closing is pinned beneath its far end,
+   so the two dark planes never move: the page is one surface, and the sheet
+   is the only thing that scrolls.
+
+   Its edges carry the seams now, glow facing *outward* into whichever plane
+   is showing — the same light that used to sit on the planes' own edges,
+   moved onto the thing that floats. The rounded corners and the two-way
+   shadow are what make it read as lifted rather than merely stacked. */
+.landing-sheet {
+  position: relative;
+  z-index: 10;
+  background-color: var(--c-canvas);
+  border-radius: 1.75rem;
+  border: 1px solid color-mix(in oklab, var(--c-border-strong) 60%, transparent);
+  box-shadow:
+    0 -28px 70px -30px rgb(0 0 0 / 0.55),
+    0 28px 70px -30px rgb(0 0 0 / 0.55);
+}
+.sheet-seam {
+  position: absolute;
+  inset-inline: 6%;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(
+    to right,
+    transparent 0%,
+    color-mix(in oklab, var(--c-panel-accent) 55%, transparent) 30%,
+    color-mix(in oklab, var(--c-panel-accent) 90%, transparent) 50%,
+    color-mix(in oklab, var(--c-panel-accent) 55%, transparent) 70%,
+    transparent 100%
+  );
+}
+.sheet-seam::after {
+  content: "";
+  position: absolute;
+  inset-inline: 10%;
+  height: 72px;
+  pointer-events: none;
+  background: radial-gradient(
+    50% 100% at 50% 0%,
+    color-mix(in oklab, var(--c-panel-accent) 34%, transparent),
+    transparent 72%
+  );
+  filter: blur(14px);
+}
+.sheet-seam-top {
+  top: -1px;
+}
+.sheet-seam-top::after {
+  bottom: 0;
+  transform: scaleY(-1);
+}
+.sheet-seam-bottom {
+  bottom: -1px;
+}
+.sheet-seam-bottom::after {
+  top: 0;
+}
+
+/* ── quiet dividers ───────────────────────────────────────────────────────
+   A hairline that fades out at both ends. Symmetric, so it needs no logical
+   direction — it reads the same in Arabic and English. */
+/* Both variants reset the element themselves. An <hr> ships with a browser
+   default border, and a variant that only set a background left that border
+   showing — a bright solid stripe across the closing section, and the stray
+   line at the top of it on a phone. */
+.soft-rule,
+.soft-rule-on-panel {
+  height: 1px;
+  border: 0;
+}
+.soft-rule {
+  background: linear-gradient(
+    to right,
+    transparent,
+    color-mix(in oklab, var(--c-border-strong) 90%, transparent) 30%,
+    color-mix(in oklab, var(--c-border-strong) 90%, transparent) 70%,
+    transparent
+  );
+}
+.soft-rule-on-panel {
+  background: linear-gradient(
+    to right,
+    transparent,
+    color-mix(in oklab, var(--c-on-panel) 14%, transparent) 30%,
+    color-mix(in oklab, var(--c-on-panel) 14%, transparent) 70%,
+    transparent
+  );
+}
+
+/* ── film grain ───────────────────────────────────────────────────────────
+   Flat dark fills band on cheap panels and read as plastic. A trace of noise
+   breaks the banding and gives the plane a surface. 3.5% is the ceiling —
+   above that it stops being a texture and starts being dirt. */
+.landing-grain::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.035;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ── the wordmark above the headline ──────────────────────────────────────
+   Opens tight and settles open. Letter-spacing is the one property that can
+   say "this is a mark, not a word" without a second font. */
+@keyframes wordmark-settle {
+  from {
+    opacity: 0;
+    letter-spacing: 0.04em;
+    filter: blur(10px);
+  }
+  55% {
+    filter: blur(0);
+  }
+  to {
+    opacity: 1;
+    letter-spacing: 0.46em;
+    filter: blur(0);
+  }
+}
+/* Nearly three seconds, from a blur: the letters resolve and spread the way
+   a title does on screen. It is the first thing the page does, and it is the
+   only thing on the page that gets to be this slow. */
+.wordmark {
+  letter-spacing: 0.46em;
+  animation: wordmark-settle 2800ms var(--ease-out) 150ms both;
+}
+
+/* ── notifications arriving ───────────────────────────────────────────────
+   The overshoot is the point: a card that eases politely into place reads as a
+   layout. One that overshoots and settles reads as something that *landed*. */
+@keyframes notif-land {
+  0% {
+    opacity: 0;
+    transform: translateY(-16px) scale(0.965);
+  }
+  62% {
+    opacity: 1;
+    transform: translateY(3px) scale(1.006);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+.notif-land {
+  animation: notif-land 620ms var(--ease-out) both;
+}
+
+/* A ring that pulses once when a notification lands — the visual equivalent of
+   the sound a phone makes. */
+@keyframes notif-ping {
+  from {
+    opacity: 0.55;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.9);
+  }
+}
+.notif-ping {
+  animation: notif-ping 900ms var(--ease-out) both;
+}
+
+/* ── the +1 that lifts off a counter ─────────────────────────────────────*/
+@keyframes plus-one {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 4px) scale(0.8);
+  }
+  18% {
+    opacity: 1;
+    transform: translate(-50%, -6px) scale(1.05);
+  }
+  70% {
+    opacity: 1;
+    transform: translate(-50%, -14px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -26px) scale(1);
+  }
+}
+.plus-one {
+  animation: plus-one 1600ms var(--ease-out) both;
+}
+
+/* ── a counter that is being watched ─────────────────────────────────────
+   Applied to the real profile header's followers button while its number is
+   climbing (a slow breath) and once when it takes the visitor's +1 (a pop).
+   Transform only, so the layout around it never moves. */
+@keyframes count-live {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.08);
+  }
+}
+.count-live {
+  display: inline-block;
+  transform-origin: center;
+  animation: count-live 900ms var(--ease-in-out) infinite;
+  color: var(--c-accent);
+}
+@keyframes count-pop {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.22);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.count-pop {
+  display: inline-block;
+  transform-origin: center;
+  animation: count-pop 620ms var(--ease-out) both;
+  color: var(--c-accent);
+}
+/* The number and the word inside carry their own colour utilities; while the
+   counter is live they take the accent from the button instead. */
+.count-live span,
+.count-pop span {
+  color: inherit;
+}
+
+/* ── the section rail ─────────────────────────────────────────────────────
+   Ticks on a hairline, a glider between them. Colours come from the theme
+   tokens: the rail lives over the pale sheet for almost the whole page, and
+   over the closing plane the lit tick is the panel accent anyway. The unlit
+   ticks are drawn in `ink-muted`, which is a light grey in dark mode and a
+   dark grey in light — readable on both grounds it will actually meet. */
+.rail-line {
+  position: absolute;
+  inset-block: 6px;
+  inset-inline-end: 0;
+  width: 1px;
+  background: color-mix(in oklab, var(--c-border-strong) 70%, transparent);
+  pointer-events: none;
+}
+.rail-glider {
+  position: absolute;
+  top: 0;
+  inset-inline-end: -3px;
+  width: 7px;
+  height: 32px; /* one TICK_STEP; the dot sits at its centre */
+  pointer-events: none;
+  transition: transform 520ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.rail-glider::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--c-accent);
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--c-accent) 18%, transparent);
+}
+.rail-tick {
+  display: block;
+  width: 14px;
+  height: 2px;
+  border-radius: 2px;
+  background: color-mix(in oklab, var(--c-ink-muted) 55%, transparent);
+  transition:
+    width 360ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    background-color 360ms var(--ease-out);
+  /* clear of the glider's dot */
+  margin-inline-end: 10px;
+}
+.group:hover .rail-tick {
+  width: 20px;
+  background: var(--c-ink-secondary);
+}
+.rail-tick-on,
+.group:hover .rail-tick-on {
+  width: 30px;
+  height: 2.5px;
+  background: var(--c-accent);
+}
+.rail-label {
+  font-size: var(--text-label);
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--c-ink-secondary);
+  margin-inline-end: 12px;
+  opacity: 0;
+  transform: translateX(6px);
+  transition:
+    opacity 320ms var(--ease-out),
+    transform 420ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    color 320ms var(--ease-out);
+  pointer-events: none;
+}
+[dir="rtl"] .rail-label {
+  transform: translateX(-6px);
+}
+.rail-label-on,
+.group:hover .rail-label,
+.group:focus-visible .rail-label {
+  opacity: 1;
+  transform: translateX(0);
+}
+.rail-tick-on + .rail-label,
+button[aria-current] .rail-label {
+  color: var(--c-accent);
+  font-weight: 600;
+}
+
+/* ── scroll cue ───────────────────────────────────────────────────────────
+   Two animations on different clocks — a bob and a breath of glow — so the
+   motion never repeats exactly. A single looping keyframe reads as a
+   mechanism; two out of phase read as something floating. */
+@keyframes cue-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(6px);
+  }
+}
+@keyframes cue-breathe {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in oklab, var(--c-panel-accent) 0%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 28px -4px color-mix(in oklab, var(--c-panel-accent) 55%, transparent);
+  }
+}
+.cue-float {
+  animation:
+    cue-bob 2.4s var(--ease-in-out) infinite,
+    cue-breathe 3.7s var(--ease-in-out) infinite;
+}
+
+/* ── the pointer in the demonstrations ────────────────────────────────────
+   One pointer, shared by the editor and the notifications. It is moved by
+   `transform` so the trip is composited, and the easing has a soft landing —
+   a real hand decelerates into a target, it does not stop dead on it. */
+.demo-pointer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 5;
+  pointer-events: none;
+  transition:
+    transform 560ms cubic-bezier(0.22, 0.8, 0.24, 1),
+    opacity 300ms var(--ease-out);
+  filter: drop-shadow(0 2px 4px rgb(0 0 0 / 0.35));
+}
+.demo-pointer-fast {
+  transition-duration: 90ms, 300ms;
+}
+@keyframes demo-press {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(0.86);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.demo-pointer-press {
+  animation: demo-press 260ms var(--ease-out);
+}
+@keyframes demo-click-ring {
+  from {
+    opacity: 0.6;
+    transform: translate(-50%, -50%) scale(0.4);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.6);
+  }
+}
+.demo-click-ring {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1.5px solid var(--c-accent);
+  animation: demo-click-ring 520ms var(--ease-out) both;
+  pointer-events: none;
+}
+
+/* The pressed state of a toolbar button in the demonstration. */
+.demo-tool-pressed {
+  background-color: var(--c-accent-subtle);
+  color: var(--c-accent-on-subtle);
+  transform: scale(0.94);
+}
+
+/* A selection that the demonstration's hand is dragging across the text. */
+.demo-selection {
+  background-color: color-mix(in oklab, var(--c-accent) 26%, transparent);
+  border-radius: 2px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+/* ── a slow drift for the decorative marks on the dark planes ─────────────*/
+@keyframes mark-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -14px, 0);
+  }
+}
+.mark-drift {
+  animation: mark-drift 14s var(--ease-in-out) infinite;
+}

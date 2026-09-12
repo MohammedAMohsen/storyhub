@@ -1,287 +1,261 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
-import type { Comment } from "../../types";
-import { useAuthStore } from "../../store/authStore";
-import { mediaUrl } from "../../lib/media";
-import { useProfileLink } from "../../lib/profileLink";
-import { useClickOutside } from "../../hooks/useClickOutside";
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { CornerDownRight, Heart, MoreVertical, Pencil, Trash2 } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { cn } from "@/lib/cn";
+import { relativeTime } from "@/lib/format";
+import { useProfileLink } from "@/lib/profileLink";
+import { useAuthStore } from "@/store/authStore";
 import {
-  useReplies,
+  Avatar,
+  Button,
+  IconButton,
+  Menu,
+  MenuContent,
+  MenuItem,
+  MenuTrigger,
+  Modal,
+  Spinner,
+  Textarea,
+} from "@/components/ui";
+import {
   useCreateComment,
-  useUpdateComment,
   useDeleteComment,
   useLikeComment,
-} from "../../hooks/useComments";
+  useReplies,
+  useUpdateComment,
+} from "@/hooks/useComments";
 import { CommentComposer } from "./CommentComposer";
-import { GlassModal } from "../ui/GlassModal";
+import type { Comment } from "@/types";
+
+interface CommentItemProps {
+  comment: Comment;
+  storySlug: string;
+  isReply?: boolean;
+  /** Opens the thread when a notification deep-links into it. */
+  forceOpenReplies?: boolean;
+}
 
 export function CommentItem({
   comment,
   storySlug,
   isReply = false,
   forceOpenReplies = false,
-}: {
-  comment: Comment;
-  storySlug: string;
-  isReply?: boolean;
-  forceOpenReplies?: boolean;
-}) {
-  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
-  const currentUser = useAuthStore((s) => s.user);
+}: CommentItemProps) {
+  const { t } = useTranslation();
   const navigate = useNavigate();
-  const isOwner = isAuthenticated && currentUser?.username === comment.username;
   const profileLink = useProfileLink();
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const currentUsername = useAuthStore((s) => s.user?.username);
+  const isOwner = isAuthenticated && currentUsername === comment.username;
 
-  const [repliesOpen, setRepliesOpen] = useState(forceOpenReplies);
-  useEffect(() => {
-    if (forceOpenReplies) setRepliesOpen(true);
-  }, [forceOpenReplies]);
-
-  const [menuOpen, setMenuOpen] = useState(false);
+  // null means "follow the prop"; once the reader toggles, their choice wins.
+  const [manualOpen, setManualOpen] = useState<boolean | null>(null);
+  const repliesOpen = manualOpen ?? forceOpenReplies;
   const [editing, setEditing] = useState(false);
-  const [editValue, setEditValue] = useState(comment.content);
+  const [draft, setDraft] = useState(comment.content);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
-  useClickOutside(menuRef, () => setMenuOpen(false));
 
-  const { data: repliesData, fetchNextPage, hasNextPage, isFetchingNextPage } = useReplies(comment.id, repliesOpen);
-  const replies = repliesData?.pages.flatMap((p) => p.results) ?? [];
+  const replies = useReplies(comment.id, repliesOpen && !isReply);
+  const replyItems = replies.data?.pages.flatMap((page) => page.results) ?? [];
 
   const createReply = useCreateComment(storySlug);
-  const updateComment = useUpdateComment(isReply ? ["replies", comment.parent as string] : ["comments", storySlug]);
-  const deleteComment = useDeleteComment(isReply ? ["replies", comment.parent as string] : ["comments", storySlug]);
+  const updateComment = useUpdateComment(storySlug);
+  const deleteComment = useDeleteComment(storySlug);
   const likeComment = useLikeComment(storySlug);
 
-  function handleLike() {
-    if (!isAuthenticated) return navigate("/login");
-    likeComment.mutate(comment);
+  function requireAuth(action: () => void) {
+    if (!isAuthenticated) {
+      navigate("/login");
+      return;
+    }
+    action();
   }
 
   function saveEdit() {
-    if (!editValue.trim()) return;
-    updateComment.mutate({ id: comment.id, content: editValue.trim() }, { onSuccess: () => setEditing(false) });
-  }
-
-  function cancelEdit() {
-    setEditValue(comment.content);
-    setEditing(false);
-  }
-
-  const avatar = mediaUrl(comment.avatar);
-  const showConnector = !isReply && repliesOpen && (replies.length > 0 || isAuthenticated);
-
-  const containerRef = useRef<HTMLDivElement>(null);
-  const lastReplyRef = useRef<HTMLDivElement>(null);
-  const [trunkHeight, setTrunkHeight] = useState<number | null>(null);
-
-  useLayoutEffect(() => {
-    if (!showConnector || !lastReplyRef.current || !containerRef.current) {
-      setTrunkHeight(null);
+    const content = draft.trim();
+    if (!content || content === comment.content) {
+      setEditing(false);
       return;
     }
-    const containerTop = containerRef.current.getBoundingClientRect().top;
-    const lastReplyTop = lastReplyRef.current.getBoundingClientRect().top;
-    setTrunkHeight(lastReplyTop - containerTop + 16);
-  }, [showConnector, replies.length]);
+    updateComment.mutate({ comment, content }, { onSuccess: () => setEditing(false) });
+  }
 
   return (
-    <div id={`comment-${comment.id}`} ref={containerRef} className={isReply ? "flex gap-4 ml-14 relative z-10" : "flex flex-col gap-6 mb-8 relative scroll-mt-24"}>
-      {showConnector && (
-        <div
-          className={`absolute left-5 top-12 w-px bg-outline-variant/50 pointer-events-none ${trunkHeight == null ? "bottom-4" : ""}`}
-          style={trunkHeight != null ? { height: Math.max(trunkHeight - 64, 8) } : undefined}
-          aria-hidden
-        />
-      )}
-      {isReply && (
-        <div
-          className="absolute -left-9 top-0 w-8 h-4 border-l border-b border-outline-variant/50 rounded-bl-xl pointer-events-none"
-          aria-hidden
-        />
-      )}
-
-      <div className={isReply ? "contents" : "flex gap-4 relative z-10"}>
-        <Link
-          to={profileLink(comment.username)}
-          className={`${isReply ? "w-8 h-8 ring-1" : "w-10 h-10 ring-2 ring-offset-2"} rounded-full overflow-hidden shrink-0 ring-primary/10 bg-surface-variant flex items-center justify-center z-10 bg-surface hover:opacity-80 transition-opacity`}
-        >
-          {avatar ? <img src={avatar} alt={comment.username} className="w-full h-full object-cover" /> : <span className="material-symbols-outlined text-on-surface-variant text-[18px]">person</span>}
+    <article id={`comment-${comment.id}`} className="scroll-mt-20">
+      <div className="flex gap-3">
+        <Link to={profileLink(comment.username)} className="shrink-0">
+          <Avatar
+            src={comment.avatar}
+            name={comment.full_name}
+            size={isReply ? "sm" : "md"}
+            verified={comment.is_verified}
+            // The comment list sits on the page itself, not on a card.
+            badgeRing="text-canvas"
+          />
         </Link>
-        <div className="flex-1">
-          <div className="comment-bubble bg-surface-container-low rounded-2xl p-4 mb-2">
-            <div className="flex justify-between items-start mb-2">
-              <div className="flex flex-col">
-                <Link to={profileLink(comment.username)} className="font-bold text-on-surface font-label-sm hover:text-primary transition-colors w-fit">
-                  {comment.full_name}
+
+        <div className="min-w-0 flex-1">
+          <div className="rounded-lg bg-surface-subtle px-3.5 py-3">
+            <div className="flex items-start gap-2">
+              <div className="min-w-0 flex-1">
+                <Link
+                  to={profileLink(comment.username)}
+                  className="text-body-sm font-semibold text-ink transition-colors duration-150 hover:text-accent"
+                >
+                  <bdi>{comment.full_name}</bdi>
                 </Link>
-                <span className="text-xs text-on-surface-variant mt-0.5">{formatRelative(comment.created_at)}</span>
+                <time dateTime={comment.created_at} className="ms-2 text-caption text-ink-muted">
+                  {relativeTime(comment.created_at)}
+                </time>
               </div>
+
               {isOwner && !editing && (
-                <div className="relative" ref={menuRef}>
-                  <button
-                    onClick={() => setMenuOpen((o) => !o)}
-                    className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-primary/5 text-on-surface-variant transition-colors"
-                  >
-                    <span className="material-symbols-outlined text-[20px]">more_vert</span>
-                  </button>
-                  {menuOpen && (
-                    <div className="absolute right-0 mt-1 w-32 bg-surface-container-lowest border border-outline-variant/20 rounded-lg shadow-lg z-50">
-                      <div className="p-1">
-                        <button
-                          onClick={() => {
-                            setMenuOpen(false);
-                            setEditing(true);
-                          }}
-                          className="w-full flex items-center gap-2 px-3 py-2 rounded-md text-on-surface-variant hover:bg-primary/5 hover:text-primary transition-colors text-left"
-                        >
-                          <span className="material-symbols-outlined text-[18px]">edit</span>
-                          <span className="text-label-sm">Edit</span>
-                        </button>
-                        <button
-                          onClick={() => {
-                            setMenuOpen(false);
-                            setConfirmDelete(true);
-                          }}
-                          className="w-full flex items-center gap-2 px-3 py-2 rounded-md text-error hover:bg-error/5 transition-colors text-left"
-                        >
-                          <span className="material-symbols-outlined text-[18px]">delete</span>
-                          <span className="text-label-sm">Delete</span>
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </div>
+                <Menu>
+                  <MenuTrigger asChild>
+                    <IconButton label={t("story.moreActions")} size="sm" className="-me-1.5 -mt-1">
+                      <MoreVertical size={16} aria-hidden="true" />
+                    </IconButton>
+                  </MenuTrigger>
+                  <MenuContent>
+                    <MenuItem
+                      onSelect={() => {
+                        setDraft(comment.content);
+                        setEditing(true);
+                      }}
+                    >
+                      <Pencil size={15} aria-hidden="true" />
+                      {t("common.edit")}
+                    </MenuItem>
+                    <MenuItem danger onSelect={() => setConfirmDelete(true)}>
+                      <Trash2 size={15} aria-hidden="true" />
+                      {t("common.delete")}
+                    </MenuItem>
+                  </MenuContent>
+                </Menu>
               )}
             </div>
 
             {editing ? (
-              <div className="flex flex-col gap-3 mt-2">
-                <textarea
+              <div className="mt-2 flex flex-col gap-2">
+                <Textarea
                   autoFocus
-                  value={editValue}
-                  onChange={(e) => setEditValue(e.target.value)}
-                  className="w-full bg-surface-container-lowest border border-outline-variant/20 rounded-lg p-3 text-body-md outline-none focus:ring-2 focus:ring-primary/20"
                   rows={3}
+                  value={draft}
+                  aria-label={t("common.edit")}
+                  onChange={(e) => setDraft(e.target.value)}
                 />
-                <div className="flex gap-2 justify-end">
-                  <button
-                    onClick={cancelEdit}
-                    className="px-4 py-1.5 rounded-full border border-outline-variant text-on-surface-variant text-xs font-semibold hover:bg-surface-container-high transition-colors"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    onClick={saveEdit}
-                    disabled={updateComment.isPending}
-                    className="px-4 py-1.5 rounded-full bg-primary text-on-primary text-xs font-bold hover:shadow-md transition-all disabled:opacity-50"
-                  >
-                    {updateComment.isPending ? "Saving..." : "Save"}
-                  </button>
+                <div className="flex justify-end gap-2">
+                  <Button size="sm" variant="ghost" onClick={() => setEditing(false)}>
+                    {t("common.cancel")}
+                  </Button>
+                  <Button size="sm" loading={updateComment.isPending} onClick={saveEdit}>
+                    {t("common.save")}
+                  </Button>
                 </div>
               </div>
             ) : (
-              <p className="text-body-md text-on-surface-variant mt-2">{comment.content}</p>
+              <p dir="auto" className="mt-1.5 whitespace-pre-line text-body-sm text-ink-secondary">
+                {comment.content}
+              </p>
             )}
           </div>
 
-          <div className="flex items-center gap-4 ml-2">
-            <button
-              onClick={handleLike}
-              className={`flex items-center gap-1 text-xs transition-colors`}
+          <div className="mt-1.5 flex items-center gap-1">
+            <Button
+              size="sm"
+              variant="ghost"
+              shape="pill"
+              aria-pressed={comment.is_liked}
+              aria-label={comment.is_liked ? t("story.unlike") : t("story.like")}
+              onClick={() => requireAuth(() => likeComment.mutate(comment))}
+              className={cn("px-2", comment.is_liked && "text-danger hover:text-danger")}
             >
-              <span
-                className="material-symbols-outlined text-[16px]"
-                style={comment.is_liked ? { fontVariationSettings: '"FILL" 1', color: "var(--color-error)" } : undefined}
-              >
-                favorite
-              </span>
-              {comment.likes_count}
-            </button>
+              <Heart size={14} aria-hidden="true" fill={comment.is_liked ? "currentColor" : "none"} />
+              <span className="text-caption tabular-nums">{comment.likes_count}</span>
+            </Button>
 
-            {!isReply && comment.replies_count > 0 && (
-              <button
-                type="button"
-                onClick={() => setRepliesOpen((o) => !o)}
-                className="relative z-20 flex items-center gap-1 text-xs text-on-surface-variant hover:text-primary transition-colors"
+            {!isReply && (
+              <Button
+                size="sm"
+                variant="ghost"
+                shape="pill"
+                aria-expanded={repliesOpen}
+                onClick={() => setManualOpen(!repliesOpen)}
+                className="px-2"
               >
-                <span className="material-symbols-outlined text-[16px]">reply</span>
-                {comment.replies_count} {comment.replies_count === 1 ? "Reply" : "Replies"}
-              </button>
-            )}
-            {!isReply && comment.replies_count === 0 && isAuthenticated && (
-              <button
-                type="button"
-                onClick={() => setRepliesOpen((o) => !o)}
-                className="relative z-20 flex items-center gap-1 text-xs text-on-surface-variant hover:text-primary transition-colors"
-              >
-                <span className="material-symbols-outlined text-[16px]">reply</span>
-                {repliesOpen ? "Hide reply" : "Reply"}
-              </button>
+                <CornerDownRight size={14} aria-hidden="true" className="rtl:-scale-x-100" />
+                <span className="text-caption">
+                  {comment.replies_count > 0
+                    ? t("comments.replies", { count: comment.replies_count })
+                    : t("comments.reply")}
+                </span>
+              </Button>
             )}
           </div>
+
+          {/* A single inline-start border replaces v1's connector, which measured
+              element positions in a layout effect and re-ran on every change. */}
+          {!isReply && repliesOpen && (
+            <div className="mt-3 flex flex-col gap-4 border-s border-border ps-4">
+              {isAuthenticated && (
+                <CommentComposer
+                  variant="reply"
+                  autoFocus
+                  isPending={createReply.isPending}
+                  onSubmit={(content) => createReply.mutate({ content, parent: comment.id })}
+                />
+              )}
+
+              {replies.isLoading ? (
+                <div className="flex justify-center py-2 text-ink-muted" role="status">
+                  <Spinner size={16} />
+                </div>
+              ) : (
+                replyItems.map((reply) => (
+                  <CommentItem key={reply.id} comment={reply} storySlug={storySlug} isReply />
+                ))
+              )}
+
+              {replies.hasNextPage && (
+                <Button
+                  size="sm"
+                  variant="link"
+                  className="self-start"
+                  loading={replies.isFetchingNextPage}
+                  onClick={() => void replies.fetchNextPage()}
+                >
+                  {t("common.loadMore")}
+                </Button>
+              )}
+            </div>
+          )}
         </div>
       </div>
 
-      {!isReply && repliesOpen && (
-        <>
-          {isAuthenticated && (
-            <CommentComposer
-              variant="reply"
-              autoFocus
-              isPending={createReply.isPending}
-              onSubmit={(content) => createReply.mutate({ content, parent: comment.id })}
-            />
-          )}
-          <div className="flex flex-col gap-6">
-            {replies.map((reply, i) => (
-              <div key={reply.id} ref={i === replies.length - 1 ? lastReplyRef : undefined}>
-                <CommentItem comment={reply} storySlug={storySlug} isReply />
-              </div>
-            ))}
-          </div>
-          {hasNextPage && (
-            <button
-              onClick={() => fetchNextPage()}
-              disabled={isFetchingNextPage}
-              className="ml-14 text-xs text-primary font-bold hover:underline w-fit relative z-20"
+      <Modal
+        open={confirmDelete}
+        onOpenChange={setConfirmDelete}
+        title={isReply ? t("comments.deleteReplyTitle") : t("comments.deleteTitle")}
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setConfirmDelete(false)}>
+              {t("common.cancel")}
+            </Button>
+            <Button
+              variant="danger"
+              loading={deleteComment.isPending}
+              onClick={() =>
+                deleteComment.mutate(comment, { onSuccess: () => setConfirmDelete(false) })
+              }
             >
-              {isFetchingNextPage ? "Loading..." : "Load more replies"}
-            </button>
-          )}
-        </>
-      )}
-
-      <GlassModal open={confirmDelete} onClose={() => setConfirmDelete(false)} title={isReply ? "Delete reply?" : "Delete comment?"}>
-        <p className="text-body-md text-on-surface-variant mb-6">
-          This action is permanent and cannot be undone. Are you sure you want to delete this {isReply ? "reply" : "comment"}?
-        </p>
-        <div className="flex gap-3 justify-end">
-          <button
-            onClick={() => setConfirmDelete(false)}
-            className="px-4 py-2 rounded-full border border-outline-variant text-on-surface-variant text-label-sm hover:bg-surface-container-low transition-colors"
-          >
-            Cancel
-          </button>
-          <button
-            onClick={() => deleteComment.mutate(comment.id, { onSuccess: () => setConfirmDelete(false) })}
-            disabled={deleteComment.isPending}
-            className="px-4 py-2 rounded-full bg-error text-on-error text-label-sm font-bold hover:opacity-90 transition-opacity disabled:opacity-50"
-          >
-            {deleteComment.isPending ? "Deleting..." : "Yes, delete"}
-          </button>
-        </div>
-      </GlassModal>
-    </div>
+              {t("common.delete")}
+            </Button>
+          </>
+        }
+      >
+        <p className="text-body-sm text-ink-secondary">{t("comments.deleteBody")}</p>
+      </Modal>
+    </article>
   );
-}
-
-function formatRelative(iso: string) {
-  const diffMs = Date.now() - new Date(iso).getTime();
-  const minutes = Math.floor(diffMs / 60000);
-  if (minutes < 1) return "Just now";
-  if (minutes < 60) return `${minutes}m ago`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h ago`;
-  const days = Math.floor(hours / 24);
-  return `${days}d ago`;
 }

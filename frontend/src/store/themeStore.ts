@@ -1,32 +1,57 @@
 import { create } from "zustand";
 
-type Theme = "light" | "dark";
+export type ThemeMode = "light" | "dark" | "system";
+type ResolvedTheme = "light" | "dark";
 
-function getInitialTheme(): Theme {
-  const stored = localStorage.getItem("storyhub-theme") as Theme | null;
-  if (stored) return stored;
-  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+const STORAGE_KEY = "storyhub-theme";
+const prefersDark = () => window.matchMedia("(prefers-color-scheme: dark)").matches;
+
+function readStoredMode(): ThemeMode {
+  const stored = localStorage.getItem(STORAGE_KEY);
+  return stored === "light" || stored === "dark" || stored === "system" ? stored : "system";
 }
 
-function applyTheme(theme: Theme) {
-  document.documentElement.classList.toggle("dark", theme === "dark");
-  localStorage.setItem("storyhub-theme", theme);
+function resolve(mode: ThemeMode): ResolvedTheme {
+  return mode === "system" ? (prefersDark() ? "dark" : "light") : mode;
+}
+
+function apply(resolved: ResolvedTheme) {
+  document.documentElement.classList.toggle("dark", resolved === "dark");
+  // Keeps the browser chrome (mobile address bar) in step with the page.
+  document
+    .querySelector('meta[name="theme-color"]')
+    ?.setAttribute("content", resolved === "dark" ? "#0d1113" : "#f2f5f6");
 }
 
 interface ThemeState {
-  theme: Theme;
-  toggleTheme: () => void;
+  mode: ThemeMode;
+  resolved: ResolvedTheme;
+  setMode: (mode: ThemeMode) => void;
+  toggle: () => void;
 }
 
 export const useThemeStore = create<ThemeState>((set, get) => {
-  const initial = getInitialTheme();
-  applyTheme(initial);
+  const mode = readStoredMode();
+  const resolved = resolve(mode);
+  apply(resolved);
+
+  // Following the OS means reacting to it, not just reading it once at boot.
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+    if (get().mode !== "system") return;
+    const next = resolve("system");
+    apply(next);
+    set({ resolved: next });
+  });
+
   return {
-    theme: initial,
-    toggleTheme: () => {
-      const next = get().theme === "light" ? "dark" : "light";
-      applyTheme(next);
-      set({ theme: next });
+    mode,
+    resolved,
+    setMode: (next) => {
+      localStorage.setItem(STORAGE_KEY, next);
+      const nextResolved = resolve(next);
+      apply(nextResolved);
+      set({ mode: next, resolved: nextResolved });
     },
+    toggle: () => get().setMode(get().resolved === "dark" ? "light" : "dark"),
   };
 });

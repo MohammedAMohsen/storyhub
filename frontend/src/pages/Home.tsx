@@ -1,130 +1,147 @@
-import { useEffect, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { useStories } from "../hooks/useStories";
-import { StoryCard } from "../components/story/StoryCard";
-import { FeedTabs } from "../components/layout/FeedTabs";
-import { useAuthStore } from "../store/authStore";
+import { Compass, Lock, SearchX, UserPlus, X } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { Button, EmptyState, Tab, TabList, Tabs } from "@/components/ui";
+import { PageMeta } from "@/components/PageMeta";
+import { StoryList } from "@/components/story/StoryList";
+import { FeedCompanion } from "@/components/feed/FeedCompanion";
+import { useStories } from "@/hooks/useStories";
+import { useAuthStore } from "@/store/authStore";
+import { feedPath } from "@/lib/paths";
+import { useCategorySlugLabel } from "@/lib/categoryLabel";
 
 export function Home() {
-  const [searchParams] = useSearchParams();
-  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const { t } = useTranslation();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  // Clearing a filter must land on the feed, and a visitor's bare root is
+  // the landing page — so the two go to different addresses.
+  const home = feedPath(isAuthenticated);
+  const categoryLabel = useCategorySlugLabel();
 
-  const tab = searchParams.get("feed") === "following" ? "following" : "for-you";
+  const requestedTab = searchParams.get("feed") === "following" ? "following" : "for-you";
   const category = searchParams.get("category") || undefined;
   const tag = searchParams.get("tag") || undefined;
   const search = searchParams.get("search") || undefined;
 
-  const showFollowGate = tab === "following" && !isAuthenticated;
+  // Signed-out visitors can see the tab, but the feed behind it stays gated.
+  const gated = requestedTab === "following" && !isAuthenticated;
+  const activeTab = gated ? "for-you" : requestedTab;
 
-  const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading } = useStories(
-    showFollowGate ? "for-you" : tab,
-    { category, tag, search }
-  );
-  const loadMoreRef = useRef<HTMLDivElement>(null);
+  const query = useStories(activeTab, { category, tag, search });
+  const stories = query.data?.pages.flatMap((page) => page.results) ?? [];
 
-  useEffect(() => {
-    const el = loadMoreRef.current;
-    if (!el || showFollowGate) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0].isIntersecting && hasNextPage && !isFetchingNextPage) {
-          fetchNextPage();
-        }
-      },
-      { rootMargin: "400px" }
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage, showFollowGate]);
+  // The URL carries the category's slug; the reader sees its label.
+  const activeFilter = category ? categoryLabel(category) : (tag ?? search);
+  const filterLabel = category
+    ? t("feed.filteredByCategory")
+    : tag
+      ? t("feed.filteredByTag")
+      : t("feed.filteredBySearch");
 
-  const stories = data?.pages.flatMap((p) => p.results) ?? [];
-  const activeFilter = category || tag || search;
+  function selectTab(value: string) {
+    const params = new URLSearchParams(searchParams);
+    if (value === "following") params.set("feed", "following");
+    else params.delete("feed");
+    setSearchParams(params);
+  }
 
   return (
-    <div className="w-full flex flex-col gap-8 max-w-[800px] mx-auto items-center relative">
-      <FeedTabs />
+    /* `@container`, not a viewport breakpoint. The navigation rail collapses
+       and expands, so the room available to this page changes without the
+       window changing at all — at 1280 with the rail open there is no space
+       for a second column, and at 1280 with it closed there is. Asking the
+       container how wide it is answers that question correctly for free. */
+    <div className="@container mx-auto w-full max-w-[1180px] 2xl:max-w-[1240px]">
+      <PageMeta description="Stories worth telling, from writers worth following." />
 
-      {showFollowGate ? (
-        <div className="w-full flex flex-col items-center text-center py-16 px-6 max-w-lg mx-auto">
-          <div className="relative w-24 h-24 flex items-center justify-center mb-8">
-            <div className="absolute inset-0 rounded-full bg-primary/8 animate-pulse" />
-            <div className="absolute inset-2 rounded-full bg-primary/10" />
-            <div className="relative w-14 h-14 rounded-full bg-primary/15 border border-primary/20 flex items-center justify-center">
-              <span className="material-symbols-outlined text-[28px] text-primary">lock</span>
-            </div>
-          </div>
-          <h1 className="font-headline-md text-headline-md font-semibold text-on-surface mb-4">
-            This corner is for members only.
-          </h1>
-          <p className="font-body-md text-body-md text-on-surface-variant leading-relaxed mb-10 max-w-sm">
-            Following your favorite storytellers, and keeping their new stories close, is something we save for
-            readers who've made a home here. It only takes a moment to join.
-          </p>
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => navigate("/login")}
-              className="px-7 py-3 rounded-full bg-primary text-on-primary text-label-sm font-bold hover:shadow-lg hover:scale-[1.03] transition-all duration-300"
-            >
-              Log in
-            </button>
-            <button
-              onClick={() => navigate("/signup")}
-              className="px-7 py-3 rounded-full border border-outline-variant text-on-surface text-label-sm font-bold hover:border-primary hover:text-primary transition-colors duration-300"
-            >
-              Create an account
-            </button>
-          </div>
+      <div className="grid gap-10 @min-[1080px]:grid-cols-[minmax(0,1fr)_300px] @min-[1200px]:gap-12 @min-[1200px]:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="mx-auto w-full min-w-0 max-w-[680px] xl:max-w-[740px] 2xl:max-w-[820px]">
+
+      <Tabs value={requestedTab} onValueChange={selectTab}>
+        <TabList label={t("nav.home")} className="mb-6">
+          <Tab value="for-you">{t("feed.forYou")}</Tab>
+          <Tab value="following">{t("feed.following")}</Tab>
+        </TabList>
+      </Tabs>
+
+      {activeFilter && (
+        <div className="mb-4 flex items-center gap-2 text-caption text-ink-muted">
+          <span>
+            {filterLabel}: <span className="font-semibold text-ink">{activeFilter}</span>
+          </span>
+          <button
+            type="button"
+            onClick={() => navigate(home)}
+            aria-label={t("feed.clearFilter")}
+            className="inline-flex size-5 items-center justify-center rounded-full text-ink-muted transition-colors duration-150 hover:bg-surface-subtle hover:text-ink"
+          >
+            <X size={13} aria-hidden="true" />
+          </button>
         </div>
-      ) : (
-        <>
-          {activeFilter && (
-            <div className="flex items-center gap-2 -mb-4 mt-2">
-              <span className="text-xs text-on-surface-variant">
-                {category && <>Category: <b className="text-primary">{category}</b></>}
-                {tag && <>Tag: <b className="text-primary">{tag}</b></>}
-                {search && <>Search: <b className="text-primary">"{search}"</b></>}
-              </span>
-              <button
-                onClick={() => navigate("/")}
-                className="text-xs text-on-surface-variant hover:text-error transition-colors flex items-center"
-              >
-                <span className="material-symbols-outlined text-[16px]">close</span>
-              </button>
-            </div>
-          )}
-
-          <div className="flex flex-col gap-8 md:gap-12 mt-4 w-full max-w-[800px] mx-auto">
-            {isLoading && <p className="text-center text-on-surface-variant py-10">Loading...</p>}
-
-            {!isLoading && tab === "following" && stories.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-20 px-6 text-center max-w-lg mx-auto">
-                <div className="w-20 h-20 rounded-full bg-primary/5 flex items-center justify-center mb-8">
-                  <span className="material-symbols-outlined text-[48px] text-primary/40">person_add</span>
-                </div>
-                <h3 className="font-headline-md text-headline-md font-semibold text-on-surface mb-4">Your circle is quiet.</h3>
-                <p className="font-body-md text-body-md text-on-surface-variant mb-10 leading-relaxed">
-                  It looks like you haven't followed any storytellers yet. Follow your favorite authors to see their
-                  latest stories here, or explore the latest trends to find your next inspiration.
-                </p>
-                <button
-                  onClick={() => navigate("/")}
-                  className="px-8 py-3 rounded-full bg-primary text-on-primary font-label-sm hover:shadow-lg hover:scale-105 transition-all duration-300"
-                >
-                  Explore Latest Stories
-                </button>
-              </div>
-            ) : !isLoading && stories.length === 0 ? (
-              <p className="text-center text-on-surface-variant py-10">No matching stories</p>
-            ) : (
-              stories.map((story) => <StoryCard key={story.slug} story={story} />)
-            )}
-
-            <div ref={loadMoreRef} className="h-4" />
-            {isFetchingNextPage && <p className="text-center text-on-surface-variant py-4">Loading more...</p>}
-          </div>
-        </>
       )}
+
+      {gated ? (
+        <EmptyState
+          icon={Lock}
+          title={t("gate.title")}
+          body={t("gate.body")}
+          action={
+            <div className="flex flex-wrap justify-center gap-2">
+              <Button shape="pill" onClick={() => navigate("/login")}>
+                {t("nav.login")}
+              </Button>
+              <Button variant="secondary" shape="pill" onClick={() => navigate("/signup")}>
+                {t("gate.createAccount")}
+              </Button>
+            </div>
+          }
+        />
+      ) : (
+        <StoryList
+          stories={stories}
+          isLoading={query.isLoading}
+          isFetchingNextPage={query.isFetchingNextPage}
+          hasNextPage={query.hasNextPage}
+          fetchNextPage={query.fetchNextPage}
+          empty={
+            activeFilter ? (
+              <EmptyState
+                icon={SearchX}
+                title={t("empty.noResults")}
+                body={t("empty.noResultsBody")}
+                action={
+                  <Button variant="secondary" shape="pill" onClick={() => navigate(home)}>
+                    {t("feed.clearFilter")}
+                  </Button>
+                }
+              />
+            ) : activeTab === "following" ? (
+              <EmptyState
+                icon={UserPlus}
+                title={t("empty.noFollowing")}
+                body={t("empty.noFollowingBody")}
+                action={
+                  <Button shape="pill" onClick={() => navigate("/explore")}>
+                    {t("empty.explore")}
+                  </Button>
+                }
+              />
+            ) : (
+              <EmptyState
+                icon={Compass}
+                title={t("empty.noStories")}
+                body={t("empty.noStoriesBody")}
+              />
+            )
+          }
+        />
+      )}
+        </div>
+
+        <FeedCompanion stories={stories} className="hidden @min-[1080px]:block" />
+      </div>
     </div>
   );
 }

@@ -3,9 +3,12 @@ export interface Story {
   username: string;
   full_name: string;
   avatar: string;
+  is_verified: boolean;
   title: string;
   content: string;
   category: string | null;
+  /** The category's URL key — what a filter link carries. */
+  category_slug: string | null;
   tags: string[];
   cover: string | null;
   status: "Draft" | "Published" | "Archived";
@@ -23,6 +26,7 @@ export interface Comment {
   username: string;
   full_name: string;
   avatar: string;
+  is_verified: boolean;
   content: string;
   created_at: string;
   updated_at: string;
@@ -34,7 +38,10 @@ export interface Comment {
 
 export interface Category {
   id: number;
+  /** The stable key — what URLs and filters carry, in any language. */
   name: string;
+  /** The label shown when the interface is Arabic; empty until the admin fills it. */
+  name_ar: string;
   slug: string;
 }
 
@@ -105,6 +112,7 @@ export interface PrivateProfile {
 export interface FollowUser {
   username: string;
   full_name: string;
+  is_verified: boolean;
   avatar: string;
   is_following: boolean;
   bio?: string;

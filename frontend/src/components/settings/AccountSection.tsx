@@ -1,115 +1,115 @@
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
-import { useCurrentUser, useUpdateAccount } from "../../hooks/useSettings";
-import type { SectionHandle } from "../../pages/Settings";
+import { useState, type FormEvent } from "react";
+import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
+import { Button, Field, Input, Skeleton } from "@/components/ui";
+import { useCurrentUser, useUpdateAccount } from "@/hooks/useSettings";
+import { SettingsSection } from "./SettingsSection";
+import type { User } from "@/types";
 
-export const AccountSection = forwardRef<SectionHandle, { onDirtyChange: (dirty: boolean) => void }>(
-  function AccountSection({ onDirtyChange }, ref) {
-    const { data: user, isLoading } = useCurrentUser();
-    const updateAccount = useUpdateAccount();
+/**
+ * The form is a separate component so its fields can be initialised straight
+ * from the loaded user. Copying server data into state from an effect renders
+ * the form once with empty values and again with real ones, and a slow save
+ * that resolves after a refetch can quietly overwrite what is being typed.
+ * Remounting on identity change is both simpler and correct.
+ */
+export function AccountSection() {
+  const { data: user, isLoading } = useCurrentUser();
 
-    const [firstName, setFirstName] = useState("");
-    const [lastName, setLastName] = useState("");
-    const [username, setUsername] = useState("");
-    const [error, setError] = useState("");
+  if (isLoading || !user) return <Skeleton className="h-72 rounded-lg" />;
+  return <AccountForm key={user.id} user={user} />;
+}
 
-    const initialized = useRef(false);
-    useEffect(() => {
-      if (!user || initialized.current) return;
-      initialized.current = true;
-      setFirstName(user.first_name);
-      setLastName(user.last_name);
-      setUsername(user.username);
-    }, [user]);
+function AccountForm({ user }: { user: User }) {
+  const { t } = useTranslation();
+  const updateAccount = useUpdateAccount();
 
-    const dirty =
-      !!user && (firstName !== user.first_name || lastName !== user.last_name || username !== user.username);
+  const [firstName, setFirstName] = useState(user.first_name ?? "");
+  const [lastName, setLastName] = useState(user.last_name ?? "");
+  const [username, setUsername] = useState(user.username ?? "");
+  const [errors, setErrors] = useState<Record<string, string>>({});
 
-    useEffect(() => {
-      onDirtyChange(dirty);
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [dirty]);
+  async function handleSubmit(event: FormEvent) {
+    event.preventDefault();
+    setErrors({});
 
-    useImperativeHandle(ref, () => ({
-      async save() {
-        setError("");
-        try {
-          await updateAccount.mutateAsync({
-            first_name: firstName.trim(),
-            last_name: lastName.trim(),
-            username: username.trim().toLowerCase(),
-          });
-        } catch (err: any) {
-          const data = err?.response?.data;
-          const message =
-            data?.username?.[0] || data?.first_name?.[0] || data?.last_name?.[0] || data?.detail || "Failed to save changes.";
-          setError(message);
-          throw err;
-        }
-      },
-      reset() {
-        if (!user) return;
-        setFirstName(user.first_name);
-        setLastName(user.last_name);
-        setUsername(user.username);
-        setError("");
-      },
-    }));
+    // Only what actually changed. Sending all three on every save is not just
+    // untidy: every field is re-validated, so a value already stored that no
+    // longer passes validation — a first name saved before the name rules
+    // existed, say — would block a save the user made to their username, with
+    // an error about a field they never touched. PATCH means "these are the
+    // fields I am changing"; this makes that true.
+    const payload: Partial<Pick<User, "first_name" | "last_name" | "username">> = {};
+    if (firstName.trim() !== (user.first_name ?? "")) payload.first_name = firstName.trim();
+    if (lastName.trim() !== (user.last_name ?? "")) payload.last_name = lastName.trim();
+    if (username.trim() !== (user.username ?? "")) payload.username = username.trim();
 
-    if (isLoading || !user) {
-      return <p className="text-center text-on-surface-variant py-12">Loading...</p>;
+    // Nothing to send, and nothing to celebrate: a "Saved" toast for a request
+    // that never happened is a small lie.
+    if (Object.keys(payload).length === 0) {
+      toast(t("settings.nothingChanged"));
+      return;
     }
 
-    const joinDate = new Date(user.date_joined).toLocaleDateString("en-US", {
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-    });
-
-    return (
-      <section className="space-y-8">
-        <h2 className="font-headline-md text-[20px] text-on-surface border-b border-outline-variant/10 pb-4">
-          Account Details
-        </h2>
-        <div className="space-y-6">
-          {error && <p className="text-error text-sm">{error}</p>}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="space-y-2">
-              <label className="font-label-sm text-on-surface-variant">First Name</label>
-              <input
-                type="text"
-                value={firstName}
-                onChange={(e) => setFirstName(e.target.value)}
-                className="w-full bg-surface-container-low border border-outline-variant/20 rounded-lg p-3 text-body-md focus:ring-2 focus:ring-primary/20 focus:border-primary/50 transition-all"
-              />
-            </div>
-            <div className="space-y-2">
-              <label className="font-label-sm text-on-surface-variant">Last Name</label>
-              <input
-                type="text"
-                value={lastName}
-                onChange={(e) => setLastName(e.target.value)}
-                className="w-full bg-surface-container-low border border-outline-variant/20 rounded-lg p-3 text-body-md focus:ring-2 focus:ring-primary/20 focus:border-primary/50 transition-all"
-              />
-            </div>
-          </div>
-          <div className="space-y-2">
-            <label className="font-label-sm text-on-surface-variant">Username</label>
-            <div className="relative">
-              <span className="absolute left-3 top-3 text-on-surface-variant">@</span>
-              <input
-                type="text"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                className="w-full bg-surface-container-low border border-outline-variant/20 rounded-lg py-3 pl-8 pr-3 text-body-md focus:ring-2 focus:ring-primary/20 focus:border-primary/50 transition-all"
-              />
-            </div>
-            <p className="text-xs text-on-surface-variant mt-1">No dots, not previously reserved.</p>
-          </div>
-          <div className="pt-4 border-t border-outline-variant/10">
-            <p className="text-sm text-on-surface-variant">Joined on {joinDate}</p>
-          </div>
-        </div>
-      </section>
-    );
+    try {
+      await updateAccount.mutateAsync(payload);
+      toast.success(t("settings.accountSaved"));
+    } catch (error) {
+      const data = (error as { response?: { data?: Record<string, string[]> } }).response?.data;
+      if (data) {
+        setErrors(Object.fromEntries(Object.entries(data).map(([k, v]) => [k, String(v[0])])));
+      } else {
+        toast.error(t("error.generic"));
+      }
+    }
   }
-);
+
+  return (
+    <form onSubmit={handleSubmit}>
+      <SettingsSection
+        title={t("settings.account")}
+        hint={t("settings.accountHint")}
+        footer={
+          <Button type="submit" loading={updateAccount.isPending}>
+            {t("common.save")}
+          </Button>
+        }
+      >
+        <div className="flex flex-col gap-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label={t("auth.firstName")} error={errors.first_name}>
+              {(props) => (
+                <Input
+                  {...props}
+                  dir="auto"
+                  value={firstName}
+                  onChange={(e) => setFirstName(e.target.value)}
+                />
+              )}
+            </Field>
+            <Field label={t("auth.lastName")} error={errors.last_name}>
+              {(props) => (
+                <Input
+                  {...props}
+                  dir="auto"
+                  value={lastName}
+                  onChange={(e) => setLastName(e.target.value)}
+                />
+              )}
+            </Field>
+          </div>
+
+          <Field
+            label={t("settings.username")}
+            hint={t("settings.usernameHint")}
+            error={errors.username}
+          >
+            {(props) => (
+              <Input {...props} value={username} onChange={(e) => setUsername(e.target.value)} />
+            )}
+          </Field>
+        </div>
+      </SettingsSection>
+    </form>
+  );
+}

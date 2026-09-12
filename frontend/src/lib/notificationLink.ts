@@ -20,5 +20,11 @@ export function resolveNotificationHref(n: Notification): string | undefined {
     return `/${n.actor.username}`;
   }
 
+  // The first notification a new account ever receives. It asked them to
+  // finish their profile and then gave them no way to go and do it.
+  if (n.verb === "complete_profile") {
+    return "/settings";
+  }
+
   return undefined;
 }

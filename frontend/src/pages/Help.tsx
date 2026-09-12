@@ -1,145 +1,207 @@
 import { useMemo, useState } from "react";
+import * as Accordion from "@radix-ui/react-accordion";
+import { ChevronDown, LifeBuoy, Search, SearchX, X } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { Button, Input, buttonVariants } from "@/components/ui";
+import { PageContainer } from "@/components/PageContainer";
+import { PageHeader } from "@/components/PageHeader";
+import { PageMeta } from "@/components/PageMeta";
+import { OWNER_HANDLE, SUPPORT_EMAIL } from "@/lib/site";
 
-interface FAQItem {
+interface HelpItem {
   q: string;
   a: string;
 }
-interface FAQCategory {
+
+interface HelpCategory {
+  id: string;
   title: string;
-  icon: string;
-  items: FAQItem[];
+  items: HelpItem[];
 }
 
-const FAQ_DATA: FAQCategory[] = [
-  {
-    title: "Writing & Publishing",
-    icon: "edit_note",
-    items: [
-      { q: "Does the editor support bold, links, or other formatting?", a: "Not yet — the story editor is a simple plain-text space for now. It's kept deliberately distraction-free." },
-      { q: "Does StoryHub save my draft automatically?", a: "No — select \"Save as Draft\" while you're writing. You can pick it back up anytime from My Stories." },
-      { q: "How many tags can I add to a story?", a: "As many as you like. Each tag just needs to be under 30 characters." },
-      { q: "Is a cover image required?", a: "No, it's optional. If you add one, keep it under 10MB — JPG, PNG, or WEBP." },
-    ],
-  },
-  {
-    title: "Account & Security",
-    icon: "shield_person",
-    items: [
-      { q: "How do I change my email address?", a: "Enter your new address in Settings → Email. We'll send a confirmation link there — your email only changes once you open it." },
-      { q: "I signed up with Google. Can I add a password too?", a: "Yes — go to Settings → Password and set one. You'll then be able to sign in either way." },
-      { q: "Can I delete my account?", a: "Yes, permanently, from Settings → Delete Account. This can't be undone, so we'll ask you to confirm your password first." },
-    ],
-  },
-  {
-    title: "Privacy",
-    icon: "lock",
-    items: [
-      { q: "Who can see my birth date and location?", a: "No one but you. They stay private on your profile even though you're able to add them." },
-      { q: "Can other people see what I've liked or saved?", a: "No — your likes and saved stories are visible only to you." },
-    ],
-  },
-  {
-    title: "Following & Notifications",
-    icon: "group",
-    items: [
-      { q: "What happens when I follow someone?", a: "Their new stories start appearing in your Following feed, and they get notified that you followed them." },
-      { q: "Can I turn off certain notifications?", a: "Not yet — notification preferences aren't available at the moment." },
-    ],
-  },
-];
+/** Wraps matches in <mark> so the reader sees why a result matched. */
+function highlight(text: string, query: string) {
+  if (!query) return text;
+  const index = text.toLowerCase().indexOf(query.toLowerCase());
+  if (index === -1) return text;
+  return (
+    <>
+      {text.slice(0, index)}
+      <mark className="rounded-xs bg-accent-subtle px-0.5 text-accent-on-subtle">
+        {text.slice(index, index + query.length)}
+      </mark>
+      {text.slice(index + query.length)}
+    </>
+  );
+}
 
 export function Help() {
-  const [search, setSearch] = useState("");
-  const [openKey, setOpenKey] = useState<string | null>(null);
+  const { t } = useTranslation();
+  const [query, setQuery] = useState("");
 
-  // فلترة فورية: نبحث بنص السؤال والجواب معاً، ونخفي أي قسم يصير فاضي بالكامل
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return FAQ_DATA;
-    return FAQ_DATA.map((cat) => ({
-      ...cat,
-      items: cat.items.filter((i) => i.q.toLowerCase().includes(q) || i.a.toLowerCase().includes(q)),
-    })).filter((cat) => cat.items.length > 0);
-  }, [search]);
+  // Content lives in the locale files, so the help centre is bilingual like the
+  // rest of the app instead of being hard-coded in the component.
+  //
+  // The owner's handle is interpolated, not written into the text, so it is
+  // set in one place. Wrapped in first-strong isolates — the plain-text form
+  // of <bdi> — because the answers render as text, and an "@handle" dropped
+  // into an Arabic sentence otherwise comes out as "handle@".
+  const categories = t("help.categories", {
+    returnObjects: true,
+    owner: `\u2068@${OWNER_HANDLE}\u2069`,
+  }) as HelpCategory[];
+
+  const results = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    if (!needle) return categories;
+    return categories
+      .map((category) => ({
+        ...category,
+        items: category.items.filter(
+          (item) =>
+            item.q.toLowerCase().includes(needle) || item.a.toLowerCase().includes(needle)
+        ),
+      }))
+      .filter((category) => category.items.length > 0);
+  }, [categories, query]);
+
+  const matchCount = results.reduce((total, category) => total + category.items.length, 0);
 
   return (
-    <div className="w-full flex flex-col gap-12 max-w-[1200px] mx-auto items-center relative z-10">
-      <div className="w-full max-w-3xl mx-auto flex flex-col gap-12">
-        <div className="text-center">
-          <h1 className="font-display-lg text-[32px] text-primary mb-2">Help Center</h1>
-          <p className="font-body-md text-on-surface-variant">
-            Find answers to common questions and learn how to make the most of StoryHub.
-          </p>
-        </div>
+    <PageContainer width="wide">
+      <PageMeta title={t("help.title")} description={t("help.subtitle")} />
+      <PageHeader icon={LifeBuoy} title={t("help.title")} />
+      <p className="-mt-3 mb-6 text-body-sm text-ink-muted">{t("help.subtitle")}</p>
 
-        <div className="sticky top-20 z-30 w-full max-w-xl mx-auto py-4">
-          <div className="relative">
-            <span className="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px]">search</span>
-            <input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search for help..."
-              type="text"
-              className="w-full bg-surface-container-lowest border border-outline-variant/30 rounded-full py-3 pl-12 pr-4 text-body-md focus:ring-1 focus:ring-primary transition-all placeholder:text-on-surface-variant/50"
-            />
+      <div className="relative mb-8 max-w-md">
+        <Search
+          size={16}
+          aria-hidden="true"
+          className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-ink-muted"
+        />
+        <Input
+          type="text"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder={t("help.searchPlaceholder")}
+          aria-label={t("help.searchPlaceholder")}
+          className="ps-9 pe-9"
+        />
+        {query && (
+          <button
+            type="button"
+            onClick={() => setQuery("")}
+            aria-label={t("help.clearSearch")}
+            className="absolute end-1 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-full text-ink-muted transition-colors duration-150 hover:text-ink"
+          >
+            <X size={15} aria-hidden="true" />
+          </button>
+        )}
+      </div>
+
+      <p aria-live="polite" className="sr-only">
+        {matchCount}
+      </p>
+
+      <div className="flex flex-col gap-8 md:flex-row md:items-start">
+        {!query && (
+          <nav aria-label={t("help.title")} className="hidden md:block md:w-52 md:shrink-0">
+            <ul className="sticky top-20 flex flex-col gap-1">
+              {categories.map((category) => (
+                <li key={category.id}>
+                  <a
+                    href={`#help-${category.id}`}
+                    className="block rounded-md px-3 py-2 text-body-sm text-ink-muted transition-colors duration-150 hover:bg-surface-subtle hover:text-ink"
+                  >
+                    {category.title}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
+
+        <div className="min-w-0 flex-1">
+          {results.length === 0 ? (
+            <div className="flex flex-col items-center gap-4 rounded-lg border border-border bg-surface px-6 py-14 text-center">
+              <SearchX size={24} aria-hidden="true" className="text-ink-muted" />
+              <p className="text-body-sm text-ink-muted">{t("help.noResults", { query })}</p>
+              <Button variant="secondary" shape="pill" onClick={() => setQuery("")}>
+                {t("help.clearSearch")}
+              </Button>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-8">
+              {results.map((category) => (
+                <section key={category.id} id={`help-${category.id}`} className="scroll-mt-20">
+                  <h2 className="mb-3 text-label uppercase tracking-wide text-ink-muted">
+                    {category.title}
+                  </h2>
+
+                  {/* Radix handles keyboard navigation, aria-expanded and the
+                      panel relationship that v1's hand-built accordion lacked. */}
+                  <Accordion.Root type="multiple" className="flex flex-col gap-2">
+                    {category.items.map((item, index) => (
+                      <Accordion.Item
+                        key={item.q}
+                        value={`${category.id}-${index}`}
+                        className="overflow-hidden rounded-lg border border-border bg-surface transition-colors duration-150 hover:border-border-strong data-[state=open]:border-border-strong"
+                      >
+                        <Accordion.Header>
+                          {/* `hover:bg-surface-subtle` was the bug: on a white
+                              card that tone is darker than the page behind it,
+                              so hovering made the question look sunk into the
+                              background instead of raised out of it. A faint
+                              accent wash reads as "this responds to you". */}
+                          <Accordion.Trigger className="group flex w-full items-center gap-3 px-4 py-3.5 text-start text-body-sm font-semibold text-ink transition-colors duration-150 hover:bg-accent-subtle/40 group-hover:text-accent">
+                            <span className="flex-1">{highlight(item.q, query.trim())}</span>
+                            <ChevronDown
+                              size={17}
+                              aria-hidden="true"
+                              className="shrink-0 text-ink-muted transition-transform duration-200 group-data-[state=open]:rotate-180"
+                            />
+                          </Accordion.Trigger>
+                        </Accordion.Header>
+                        {/* Grid-rows animation: no fixed max-height, so long
+                            answers are never clipped the way v1 clipped them. */}
+                        <Accordion.Content className="grid grid-rows-[0fr] transition-[grid-template-rows] duration-200 data-[state=open]:grid-rows-[1fr]">
+                          <div className="overflow-hidden">
+                            {/* The answer used to begin the instant the question
+                                ended, with nothing between them. A hairline and
+                                real breathing room make it read as a reply
+                                rather than a second line of the question. */}
+                            <div className="mx-4 border-t border-border pt-3.5">
+                              <p className="pb-4 text-body-sm leading-relaxed text-ink-secondary">
+                                {highlight(item.a, query.trim())}
+                              </p>
+                            </div>
+                          </div>
+                        </Accordion.Content>
+                      </Accordion.Item>
+                    ))}
+                  </Accordion.Root>
+                </section>
+              ))}
+            </div>
+          )}
+
+          <div className="mt-10 flex flex-col items-center gap-3 border-t border-border pt-8 text-center">
+            <p className="text-body-sm text-ink-muted">{t("help.stillStuck")}</p>
+            <a
+              href={`mailto:${SUPPORT_EMAIL}?subject=StoryHub`}
+              className={buttonVariants({ shape: "pill" })}
+            >
+              {t("help.contactSupport")}
+            </a>
+            {/* The address in plain sight as well: a mailto link does nothing
+                on a machine with no mail app set up, and a reader who copies
+                the address into webmail is not left with a dead button. */}
+            <p className="text-caption text-ink-muted">
+              <bdi>{SUPPORT_EMAIL}</bdi>
+            </p>
           </div>
         </div>
-
-        <div className="flex flex-col gap-12">
-          {filtered.map((cat) => (
-            <section key={cat.title}>
-              <h2 className="font-headline-md text-[20px] text-primary mb-6 flex items-center gap-2">
-                <span className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-                  <span className="material-symbols-outlined text-primary text-[20px]">{cat.icon}</span>
-                </span>
-                {cat.title}
-              </h2>
-              <div className="flex flex-col gap-3">
-                {cat.items.map((item) => {
-                  const key = `${cat.title}-${item.q}`;
-                  const open = openKey === key;
-                  return (
-                    <div key={key} className="bg-surface-container-lowest border border-outline-variant/20 rounded-xl overflow-hidden">
-                      <button
-                        onClick={() => setOpenKey(open ? null : key)}
-                        className="w-full text-left p-5 flex justify-between items-center focus:outline-none hover:bg-surface-container-low transition-colors gap-4"
-                      >
-                        <span className="font-medium text-on-surface">{item.q}</span>
-                        <span
-                          className="material-symbols-outlined text-primary shrink-0 transition-transform duration-300"
-                          style={{ transform: open ? "rotate(180deg)" : "rotate(0deg)" }}
-                        >
-                          expand_more
-                        </span>
-                      </button>
-                      <div
-                        className="px-5 overflow-hidden transition-all duration-300 ease-in-out"
-                        style={{ maxHeight: open ? "300px" : "0px", paddingBottom: open ? "20px" : "0px" }}
-                      >
-                        <p className="text-body-md text-on-surface-variant">{item.a}</p>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
-          ))}
-
-          {!filtered.length && (
-            <p className="text-center text-on-surface-variant py-10">No matching your search.</p>
-          )}
-        </div>
-
-        <div className="mt-8 pt-8 border-t border-outline-variant/20 text-center">
-          <p className="text-on-surface-variant mb-4">Still stuck?</p>
-          <a
-            href="mailto:support@storyhub.com"
-            className="inline-block px-6 py-2.5 rounded-full bg-primary text-on-primary font-label-sm hover:shadow-md transition-all"
-          >
-            Contact Support
-          </a>
-        </div>
       </div>
-    </div>
+    </PageContainer>
   );
 }

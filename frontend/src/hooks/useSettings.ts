@@ -19,7 +19,12 @@ export function useUpdateAccount() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (payload: { first_name: string; last_name: string; username: string }) => {
+    // Partial, because the request is a PATCH: the caller sends the fields it
+    // is changing and no others. Requiring all three forced every save to
+    // resubmit values nobody touched.
+    mutationFn: async (
+      payload: Partial<Pick<User, "first_name" | "last_name" | "username">>
+    ) => {
       const { data } = await api.patch<User>("/auth/users/me/", payload);
       return data;
     },
@@ -43,13 +48,17 @@ type ProfileUpdatePayload = {
   linkedin?: string;
   avatarFile?: File | null;
   coverFile?: File | null;
+  /** Remove the uploaded picture and go back to the default one. */
+  clearAvatar?: boolean;
+  clearCover?: boolean;
 };
 
 export function useUpdateProfile() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (payload: ProfileUpdatePayload) => {
-      const { avatarFile, coverFile, ...fields } = payload;
+      const { avatarFile, coverFile, clearAvatar, clearCover, ...fields } = payload;
+
       if (avatarFile || coverFile) {
         const formData = new FormData();
         Object.entries(fields).forEach(([key, value]) => {
@@ -57,12 +66,21 @@ export function useUpdateProfile() {
         });
         if (avatarFile) formData.append("avatar", avatarFile);
         if (coverFile) formData.append("cover", coverFile);
+        // A clear only means anything for the picture that is not being
+        // replaced in this same request.
+        if (clearAvatar && !avatarFile) formData.append("clear_avatar", "true");
+        if (clearCover && !coverFile) formData.append("clear_cover", "true");
         const { data } = await api.patch<PrivateProfile>("/api/profile/me/", formData, {
           headers: { "Content-Type": "multipart/form-data" },
         });
         return data;
       }
-      const { data } = await api.patch<PrivateProfile>("/api/profile/me/", fields);
+
+      const { data } = await api.patch<PrivateProfile>("/api/profile/me/", {
+        ...fields,
+        ...(clearAvatar ? { clear_avatar: true } : {}),
+        ...(clearCover ? { clear_cover: true } : {}),
+      });
       return data;
     },
     onSuccess: (data) => {

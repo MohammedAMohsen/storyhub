@@ -1,0 +1,236 @@
+import { useState, type FormEvent } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import {
+  Bell,
+  Check,
+  Languages,
+  LogIn,
+  LogOut,
+  Monitor,
+  Moon,
+  PenLine,
+  Search,
+  Settings,
+  Sun,
+  User,
+  UserPlus,
+} from "lucide-react";
+import { useTranslation } from "react-i18next";
+import {
+  Avatar,
+  IconButton,
+  Menu,
+  MenuContent,
+  MenuItem,
+  MenuSeparator,
+  MenuSub,
+  MenuTrigger,
+} from "@/components/ui";
+import { LogoMark } from "@/components/ui/Logo";
+import { useAuthStore } from "@/store/authStore";
+import { useUIStore } from "@/store/uiStore";
+import { useThemeStore, type ThemeMode } from "@/store/themeStore";
+import { useNotificationsCount } from "@/hooks/useNotifications";
+import { fullLogout } from "@/lib/auth";
+import { feedPath } from "@/lib/paths";
+import { SUPPORTED_LANGUAGES } from "@/i18n";
+
+const THEME_OPTIONS: { mode: ThemeMode; icon: typeof Sun; labelKey: string }[] = [
+  { mode: "light", icon: Sun, labelKey: "common.themeLight" },
+  { mode: "dark", icon: Moon, labelKey: "common.themeDark" },
+  { mode: "system", icon: Monitor, labelKey: "common.themeSystem" },
+];
+
+const LANGUAGE_LABELS: Record<string, string> = { en: "English", ar: "العربية" };
+
+/**
+ * Search anchors the start, the actions cluster anchors the end, and the middle
+ * is deliberately empty. Writing sits here with the other global actions rather
+ * than in the rail, so every way to act on the app is in one place.
+ */
+export function TopBar() {
+  const { t, i18n } = useTranslation();
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const { isAuthenticated, user } = useAuthStore();
+  const setNotifications = useUIStore((s) => s.setNotifications);
+  const themeMode = useThemeStore((s) => s.mode);
+  const setThemeMode = useThemeStore((s) => s.setMode);
+  const { data: unread } = useNotificationsCount();
+  const [query, setQuery] = useState(searchParams.get("search") ?? "");
+
+  const activeLanguage = i18n.resolvedLanguage ?? "en";
+  const activeTheme = THEME_OPTIONS.find((option) => option.mode === themeMode);
+
+  function submitSearch(event: FormEvent) {
+    event.preventDefault();
+    const params = new URLSearchParams();
+    if (query.trim()) params.set("search", query.trim());
+    navigate({ pathname: feedPath(isAuthenticated), search: params.toString() });
+  }
+
+  return (
+    <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-border bg-surface/85 px-4 backdrop-blur-md md:px-6">
+      <Link to={feedPath(isAuthenticated)} aria-label="StoryHub" className="shrink-0 md:hidden">
+        <LogoMark size={22} />
+      </Link>
+
+      <form onSubmit={submitSearch} className="relative w-full max-w-xs md:max-w-sm">
+        <Search
+          size={16}
+          aria-hidden="true"
+          className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-ink-muted"
+        />
+        <input
+          dir="auto"
+          type="search"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder={t("common.searchPlaceholder")}
+          aria-label={t("common.search")}
+          className="h-9 w-full rounded-full border border-transparent bg-surface-subtle ps-9 pe-3 text-body-sm text-ink placeholder:text-ink-muted transition-colors duration-150 hover:border-border focus:bg-surface focus-visible:border-accent"
+        />
+      </form>
+
+      {/* Three controls, one height, one gap. The imbalance was never
+          alignment — they measure identically — but visual weight: a bare
+          label beside a bare icon beside a solid circle. */}
+      <div className="ms-auto flex shrink-0 items-center gap-3">
+        <Link
+          to={isAuthenticated ? "/write" : "/login"}
+          className="group hidden h-9 items-center gap-2 rounded-full border border-border/70 bg-surface-subtle/60 px-3.5 text-body-sm text-ink-secondary backdrop-blur-sm transition-[background-color,color,border-color,transform] duration-150 hover:border-border-strong hover:bg-surface-subtle hover:text-ink active:scale-[0.97] sm:inline-flex"
+        >
+          <PenLine
+            size={18}
+            aria-hidden="true"
+            className="transition-transform duration-200 group-hover:-rotate-12"
+          />
+          {t("nav.write")}
+        </Link>
+
+        {isAuthenticated && (
+          <div className="relative">
+            <IconButton
+              label={t("notifications.title")}
+              className="size-9"
+              onClick={() => setNotifications(true)}
+            >
+              <Bell size={18} aria-hidden="true" />
+            </IconButton>
+            {!!unread && (
+              <span className="pointer-events-none absolute -top-0.5 end-0 flex min-w-4 items-center justify-center rounded-full bg-accent-solid px-1 text-[10px] font-semibold text-on-accent-solid">
+                {unread > 9 ? "9+" : unread}
+              </span>
+            )}
+          </div>
+        )}
+
+        {/* One trigger in both states, so the header does not rearrange itself
+            the moment someone signs in. */}
+        <Menu>
+          <MenuTrigger
+            aria-label={t("nav.settings")}
+            className="flex size-9 items-center justify-center rounded-full transition-transform duration-150 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            <Avatar
+              src={isAuthenticated ? user?.avatar : null}
+              name={isAuthenticated ? user?.full_name : null}
+              size="md"
+              className="size-9"
+            />
+          </MenuTrigger>
+
+          <MenuContent className="w-64">
+            {isAuthenticated && (
+              <>
+                <div className="flex min-w-0 items-center gap-2.5 px-3 py-2">
+                  <Avatar src={user?.avatar} name={user?.full_name} size="sm" />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-body-sm font-semibold text-ink">
+                      <bdi>{user?.full_name}</bdi>
+                    </p>
+                    <p className="truncate text-caption text-ink-muted">{user?.email}</p>
+                  </div>
+                </div>
+                <MenuSeparator />
+                <MenuItem onSelect={() => navigate("/profile")}>
+                  <User size={16} aria-hidden="true" />
+                  {t("nav.profile")}
+                </MenuItem>
+                <MenuItem onSelect={() => navigate("/settings")}>
+                  <Settings size={16} aria-hidden="true" />
+                  {t("nav.settings")}
+                </MenuItem>
+                <MenuSeparator />
+              </>
+            )}
+
+            <MenuSub
+              trigger={
+                <>
+                  {activeTheme ? (
+                    <activeTheme.icon size={16} aria-hidden="true" />
+                  ) : (
+                    <Monitor size={16} aria-hidden="true" />
+                  )}
+                  {t("common.theme")}
+                </>
+              }
+            >
+              {THEME_OPTIONS.map(({ mode, icon: Icon, labelKey }) => (
+                <MenuItem key={mode} onSelect={() => setThemeMode(mode)}>
+                  <Icon size={16} aria-hidden="true" />
+                  <span className="flex-1 text-start">{t(labelKey)}</span>
+                  {themeMode === mode && (
+                    <Check size={15} aria-hidden="true" className="text-accent" />
+                  )}
+                </MenuItem>
+              ))}
+            </MenuSub>
+
+            <MenuSub
+              trigger={
+                <>
+                  <Languages size={16} aria-hidden="true" />
+                  {t("common.language")}
+                </>
+              }
+            >
+              {SUPPORTED_LANGUAGES.map((language) => (
+                <MenuItem key={language} onSelect={() => void i18n.changeLanguage(language)}>
+                  <span className="flex-1 text-start">{LANGUAGE_LABELS[language]}</span>
+                  {activeLanguage === language && (
+                    <Check size={15} aria-hidden="true" className="text-accent" />
+                  )}
+                </MenuItem>
+              ))}
+            </MenuSub>
+
+            <MenuSeparator />
+
+            {isAuthenticated ? (
+              <MenuItem
+                danger
+                onSelect={() => void fullLogout().then(() => navigate(feedPath(false)))}
+              >
+                <LogOut size={16} aria-hidden="true" />
+                {t("nav.logout")}
+              </MenuItem>
+            ) : (
+              <>
+                <MenuItem onSelect={() => navigate("/login")}>
+                  <LogIn size={16} aria-hidden="true" />
+                  {t("nav.login")}
+                </MenuItem>
+                <MenuItem onSelect={() => navigate("/signup")}>
+                  <UserPlus size={16} aria-hidden="true" />
+                  {t("nav.signup")}
+                </MenuItem>
+              </>
+            )}
+          </MenuContent>
+        </Menu>
+      </div>
+    </header>
+  );
+}

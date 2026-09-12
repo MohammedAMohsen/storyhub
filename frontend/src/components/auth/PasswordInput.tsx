@@ -1,52 +1,33 @@
-import { useId, useState } from "react";
+import { forwardRef, useState, type InputHTMLAttributes } from "react";
+import { Eye, EyeOff } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { cn } from "@/lib/cn";
+import { Input } from "@/components/ui";
 
-export function PasswordInput({
-  value,
-  onChange,
-  placeholder,
-  name,
-  id,
-  required,
-  className,
-  autoComplete,
-}: {
-  value: string;
-  onChange: (value: string) => void;
-  placeholder?: string;
-  name: string;
-  id?: string;
-  required?: boolean;
-  className?: string;
-  autoComplete?: string;
-}) {
-  const generatedId = useId();
-  const inputId = id ?? generatedId;
+export const PasswordInput = forwardRef<
+  HTMLInputElement,
+  InputHTMLAttributes<HTMLInputElement>
+>(function PasswordInput({ className, ...props }, ref) {
+  const { t } = useTranslation();
   const [visible, setVisible] = useState(false);
 
   return (
     <div className="relative">
-      <input
-        id={inputId}
-        name={name}
+      <Input
+        ref={ref}
         type={visible ? "text" : "password"}
-        required={required}
-        value={value}
-        autoComplete={autoComplete}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder}
-        className={
-          className ??
-          "w-full bg-surface-container-low border-transparent focus:border-primary focus:ring-0 rounded-lg pl-4 pr-11 py-3 text-on-surface font-body-md text-body-md placeholder:text-outline transition-colors duration-200"
-        }
+        className={cn("pe-11", className)}
+        {...props}
       />
       <button
-        aria-label="Toggle password visibility"
         type="button"
         onClick={() => setVisible((v) => !v)}
-        className="absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant/70 hover:text-primary transition-colors"
+        aria-label={visible ? t("auth.hidePassword") : t("auth.showPassword")}
+        aria-pressed={visible}
+        className="absolute end-1 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-full text-ink-muted transition-colors duration-150 hover:text-ink"
       >
-        <span className="material-symbols-outlined text-[20px]">{visible ? "visibility_off" : "visibility"}</span>
+        {visible ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
       </button>
     </div>
   );
-}
+});

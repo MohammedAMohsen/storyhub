@@ -1,17 +1,27 @@
-import { useState } from "react";
-import { useNavigate, useLocation, Link, type Location } from "react-router-dom";
-import { api } from "../lib/api";
-import { completeLogin } from "../lib/auth";
-import { AuthLayout } from "../components/auth/AuthLayout";
-import { GoogleAuthButton } from "../components/auth/GoogleAuthButton";
-import { PasswordInput } from "../components/auth/PasswordInput";
+import { useState, type FormEvent } from "react";
+import { Link, useLocation, useNavigate, type Location } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { api } from "@/lib/api";
+import { completeLogin } from "@/lib/auth";
+import { AuthLayout } from "@/components/auth/AuthLayout";
+import { AuthDivider } from "@/components/auth/AuthDivider";
+import { GoogleAuthButton } from "@/components/auth/GoogleAuthButton";
+import { PasswordInput } from "@/components/auth/PasswordInput";
+import { Button, Field, Input } from "@/components/ui";
+import { PageMeta } from "@/components/PageMeta";
+import { FormError } from "@/components/auth/FormError";
 
 export function Login() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
+  // Separate from `error`: this one is not a message but a state with a way
+  // out of it, so it renders differently.
+  const [needsActivation, setNeedsActivation] = useState(false);
   const [loading, setLoading] = useState(false);
 
   const from = (location.state as { from?: Location })?.from?.pathname ?? "/";
@@ -21,111 +31,117 @@ export function Login() {
     navigate(from, { replace: true });
   }
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
+  async function handleSubmit(event: FormEvent) {
+    event.preventDefault();
     setError(null);
+    setNeedsActivation(false);
     setLoading(true);
     try {
-      const { data: tokens } = await api.post("/auth/jwt/create/", { email, password });
-      await afterTokens(tokens.access, tokens.refresh);
-    } catch (err: any) {
-      setError(
-        err?.response?.data?.detail ||
-          "Login failed. Double check your email and password — if you just signed up, make sure you've activated your account via the email we sent you."
-      );
+      const { data } = await api.post("/auth/jwt/create/", { email, password });
+      await afterTokens(data.access, data.refresh);
+    } catch (caught) {
+      // The API answers this one differently on purpose, and only after the
+      // password checked out. Every other failure stays a single generic
+      // message — a wrong password must never read differently from an email
+      // that was never registered.
+      const code = (caught as { response?: { data?: { code?: string } } }).response?.data?.code;
+      if (code === "account_inactive") {
+        setNeedsActivation(true);
+      } else {
+        setError(t("auth.loginFailed"));
+      }
     } finally {
       setLoading(false);
     }
   }
 
-  async function handleGoogleCredential(idToken: string) {
+  async function handleGoogle(idToken: string) {
     setError(null);
+    setNeedsActivation(false);
     setLoading(true);
     try {
-      const { data: tokens } = await api.post("/api/google/", { token: idToken });
-      await afterTokens(tokens.access, tokens.refresh);
-    } catch (err: any) {
-      setError(err?.response?.data?.detail || "Google sign-in failed. Please try again.");
+      const { data } = await api.post("/api/google/", { token: idToken });
+      await afterTokens(data.access, data.refresh);
+    } catch {
+      setError(t("auth.googleFailed"));
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <AuthLayout>
-      <div className="w-full md:w-1/2 flex items-center justify-center p-6 sm:p-12 relative overflow-hidden bg-surface">
-        <div className="absolute top-1/4 -right-20 w-96 h-96 bg-primary-fixed/20 rounded-full blur-3xl opacity-50 pointer-events-none" />
-        <div className="w-full max-w-md bg-surface-container-lowest rounded-xl p-8 sm:p-10 shadow-[0_8px_32px_rgba(25,51,39,0.04)] border border-outline-variant/10 relative z-10">
-          <h1 className="font-display-lg-mobile text-display-lg-mobile text-on-surface mb-8 text-center">Welcome back</h1>
+    <AuthLayout
+      title={t("auth.loginTitle")}
+      subtitle={t("auth.loginSubtitle")}
+      footer={
+        <>
+          {t("auth.noAccount")}{" "}
+          <Link to="/signup" className="font-semibold text-accent hover:underline">
+            {t("nav.signup")}
+          </Link>
+        </>
+      }
+    >
+      <PageMeta title={t("auth.loginCta")} noIndex />
 
-          <GoogleAuthButton onCredential={handleGoogleCredential} disabled={loading} />
+      <GoogleAuthButton onCredential={handleGoogle} disabled={loading} />
+      <AuthDivider />
 
-          <div className="relative flex items-center mb-6">
-            <div className="flex-grow border-t border-outline-variant/30" />
-            <span className="flex-shrink-0 mx-4 text-on-surface-variant font-label-sm text-label-sm uppercase tracking-wider text-[10px]">
-              or
-            </span>
-            <div className="flex-grow border-t border-outline-variant/30" />
-          </div>
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+        <FormError message={error} />
 
-          <form onSubmit={handleSubmit} className="space-y-5">
-            <div>
-              <label className="font-label-sm text-label-sm text-on-surface block mb-2" htmlFor="email">
-                Email Address
-              </label>
-              <input
-                id="email"
-                name="email"
-                type="email"
-                required
-                autoComplete="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="name@example.com"
-                className="w-full bg-surface-container-low border-transparent focus:border-primary focus:ring-0 rounded-lg px-4 py-3 text-on-surface font-body-md text-body-md placeholder:text-outline transition-colors duration-200"
-              />
-            </div>
-            <div>
-              <label className="font-label-sm text-label-sm text-on-surface block mb-2" htmlFor="password">
-                Password
-              </label>
-              <PasswordInput
-                id="password"
-                name="password"
-                required
-                autoComplete="current-password"
-                value={password}
-                onChange={setPassword}
-                placeholder="••••••••"
-              />
-              <div className="flex justify-end mt-2">
-                <Link
-                  to="/forgot-password"
-                  className="font-label-sm text-label-sm text-primary hover:text-primary-container transition-colors"
-                >
-                  Forgot password?
-                </Link>
-              </div>
-            </div>
-
-            {error && <p className="text-error text-xs">{error}</p>}
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full bg-primary-container text-on-primary rounded-lg py-3 px-6 font-label-sm text-label-sm hover:bg-primary transition-colors duration-200 mt-2 h-[48px] flex items-center justify-center shadow-[0_4px_12px_rgba(25,51,39,0.1)] hover:shadow-[0_6px_16px_rgba(25,51,39,0.15)] disabled:opacity-50"
+        {/* Not a FormError: an error tells you something went wrong, this
+            tells you what to do about it. The address is passed on because
+            the person just typed it — asking for it again on the next screen
+            would be asking them to repeat themselves. */}
+        {needsActivation && (
+          <div className="rounded-md border border-warning/40 bg-warning-subtle px-3.5 py-3 text-body-sm text-ink">
+            <p>{t("auth.notActivated")}</p>
+            <Link
+              to="/resend-activation"
+              state={{ email }}
+              className="mt-1.5 inline-block font-semibold text-accent hover:underline"
             >
-              {loading ? "Logging in..." : "Log In"}
-            </button>
-          </form>
-          <p className="font-body-md text-body-md text-on-surface-variant text-center mt-8">
-            Don't have an account?{" "}
-            <Link to="/signup" className="text-primary font-bold hover:underline transition-all">
-              Sign up
+              {t("auth.resendCta")}
             </Link>
-          </p>
+          </div>
+        )}
+
+        <Field label={t("auth.email")}>
+          {(props) => (
+            <Input
+              {...props}
+              type="email"
+              required
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          )}
+        </Field>
+
+        <Field label={t("auth.password")}>
+          {(props) => (
+            <PasswordInput
+              {...props}
+              required
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+          )}
+        </Field>
+
+        <div className="-mt-1 text-end">
+          <Link to="/forgot-password" className="text-caption text-ink-muted hover:text-accent">
+            {t("auth.forgotPassword")}
+          </Link>
         </div>
-      </div>
+
+        <Button type="submit" block loading={loading} className="mt-1">
+          {t("auth.loginCta")}
+        </Button>
+      </form>
     </AuthLayout>
   );
 }

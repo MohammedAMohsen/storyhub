@@ -1,110 +1,72 @@
-import { useEffect, useRef } from "react";
-import { Link } from "react-router-dom";
-import { useFollowList } from "../../hooks/useProfile";
-import { useFollowUser } from "../../hooks/useStoryActions";
-import { useAuthStore } from "../../store/authStore";
-import { useProfileLink } from "../../lib/profileLink";
-import { mediaUrl } from "../../lib/media";
-import { GlassModal } from "../ui/GlassModal";
+import { Lock, Users } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { Modal, Skeleton } from "@/components/ui";
+import { useFollowList } from "@/hooks/useProfile";
+import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
+import { useAuthStore } from "@/store/authStore";
+import { UserCard } from "./UserCard";
 
-interface Props {
+interface FollowersModalProps {
   open: boolean;
   onClose: () => void;
   show: "followers" | "following";
+  /** Omit to list the signed-in user's own connections. */
   author?: string;
 }
 
-export function FollowersModal({ open, onClose, show, author }: Props) {
+export function FollowersModal({ open, onClose, show, author }: FollowersModalProps) {
+  const { t } = useTranslation();
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
-  const currentUsername = useAuthStore((s) => s.user?.username);
-  const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading } = useFollowList(
-    show,
-    author,
-    open && isAuthenticated
-  );
-  const users = data?.pages.flatMap((p) => p.results ?? []) ?? [];
-  const loadMoreRef = useRef<HTMLDivElement>(null);
-  const profileLink = useProfileLink();
-  const followMutation = useFollowUser();
+  const query = useFollowList(show, author, open && isAuthenticated);
+  const users = query.data?.pages.flatMap((page) => page.results ?? []) ?? [];
 
-  useEffect(() => {
-    const el = loadMoreRef.current;
-    if (!el || !open) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0].isIntersecting && hasNextPage && !isFetchingNextPage) fetchNextPage();
-      },
-      { rootMargin: "300px" }
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage, open]);
+  const sentinelRef = useInfiniteScroll({
+    hasNextPage: query.hasNextPage,
+    isFetchingNextPage: query.isFetchingNextPage,
+    fetchNextPage: query.fetchNextPage,
+    rootMargin: "200px",
+  });
+
+  const title = show === "followers" ? t("profile.followers") : t("profile.followingCount");
 
   return (
-    <GlassModal open={open} onClose={onClose} title={show === "followers" ? "Followers" : "Following"}>
+    <Modal open={open} onOpenChange={(next) => !next && onClose()} title={title}>
       {!isAuthenticated ? (
-        <div className="flex flex-col items-center justify-center py-10 px-4 text-center">
-          <div className="w-16 h-16 rounded-full bg-primary/5 flex items-center justify-center mb-4">
-            <span className="material-symbols-outlined text-[32px] text-primary/40">lock</span>
-          </div>
-          <h4 className="font-headline-md text-on-surface text-base font-semibold mb-1">Log in to see this list</h4>
-          <p className="text-sm text-on-surface-variant">You need an account to view followers and following.</p>
+        <Centered icon={<Lock size={24} aria-hidden="true" />} text={t("gate.body")} />
+      ) : query.isLoading ? (
+        <div className="flex flex-col gap-2" role="status" aria-busy="true">
+          {[0, 1, 2, 3].map((index) => (
+            <div key={index} className="flex items-center gap-3 p-2">
+              <Skeleton className="size-10 shrink-0 rounded-full" />
+              <div className="flex-1 space-y-2">
+                <Skeleton className="h-3 w-32 rounded-full" />
+                <Skeleton className="h-2.5 w-20 rounded-full" />
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : users.length ? (
+        <div className="flex flex-col gap-0.5">
+          {users.map((user) => (
+            <UserCard key={user.username} user={user} compact />
+          ))}
+          <div ref={sentinelRef} aria-hidden="true" className="h-1" />
         </div>
       ) : (
-        <>
-          {isLoading && <p className="text-body-md text-on-surface-variant py-4 text-center">Loading...</p>}
-          <div className="flex flex-col gap-1 max-h-[60vh]">
-        {users.map((u) => (
-          <div key={u.username} className="flex items-center justify-between gap-3 p-2 rounded-xl hover:bg-primary/5 transition-colors">
-            <Link to={profileLink(u.username)} onClick={onClose} className="flex items-center gap-3 min-w-0">
-              <div className="w-11 h-11 rounded-full overflow-hidden bg-surface-variant flex items-center justify-center shrink-0">
-                {mediaUrl(u.avatar) ? (
-                  <img src={mediaUrl(u.avatar)} alt={u.username} className="w-full h-full object-cover" />
-                ) : (
-                  <span className="material-symbols-outlined text-on-surface-variant text-[20px]">person</span>
-                )}
-              </div>
-              <div className="flex flex-col min-w-0">
-                <span className="font-bold text-on-surface text-body-md truncate">{u.full_name}</span>
-                <span className="text-xs text-on-surface-variant truncate">@{u.username}</span>
-              </div>
-            </Link>
-            {u.username !== currentUsername && (
-              <button
-                onClick={() => followMutation.mutate(u.username)}
-                className={
-                  u.is_following
-                    ? "shrink-0 px-4 py-1.5 rounded-full bg-surface-container-high text-primary text-xs font-semibold border border-primary/20 hover:bg-primary/10 transition-colors"
-                    : "shrink-0 px-4 py-1.5 rounded-full border border-outline-variant text-on-surface-variant text-xs font-semibold hover:border-primary hover:text-primary transition-colors"
-                }
-              >
-                {u.is_following ? "Following" : "Follow"}
-              </button>
-            )}
-          </div>
-        ))}
-        {!isLoading && !users.length && (
-          <div className="flex flex-col items-center justify-center py-10 px-4 text-center">
-            <div className="w-16 h-16 rounded-full bg-primary/5 flex items-center justify-center mb-4">
-              <span className="material-symbols-outlined text-[32px] text-primary/40">
-                {show === "followers" ? "group" : "person_search"}
-              </span>
-            </div>
-            <h4 className="font-headline-md text-on-surface text-base font-semibold mb-1">
-              {show === "followers" ? "No followers yet" : "Not following anyone yet"}
-            </h4>
-            <p className="text-sm text-on-surface-variant max-w-xs">
-              {show === "followers"
-                ? "When people follow this account, they'll show up here."
-                : "Storytellers this account follows will show up here."}
-            </p>
-          </div>
-        )}
-        <div ref={loadMoreRef} className="h-2" />
-        {isFetchingNextPage && <p className="text-center text-xs text-on-surface-variant py-3">Loading more...</p>}
-          </div>
-        </>
+        <Centered
+          icon={<Users size={24} aria-hidden="true" />}
+          text={show === "followers" ? t("empty.noFollowers") : t("empty.noFollowing")}
+        />
       )}
-    </GlassModal>
+    </Modal>
+  );
+}
+
+function Centered({ icon, text }: { icon: React.ReactNode; text: string }) {
+  return (
+    <div className="flex flex-col items-center gap-3 py-10 text-center text-ink-muted">
+      {icon}
+      <p className="max-w-xs text-body-sm">{text}</p>
+    </div>
   );
 }
