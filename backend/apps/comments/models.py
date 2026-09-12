@@ -17,5 +17,12 @@ class Comment(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
+    class Meta:
+        # Without a deterministic order, paginating this model is undefined:
+        # the database may return the same row on two pages and skip another.
+        # Django warns about it (UnorderedObjectListWarning) and the warning
+        # was being raised by the replies endpoint.
+        ordering = ["-created_at"]
+
     def __str__(self):
         return str(self.content[:40])

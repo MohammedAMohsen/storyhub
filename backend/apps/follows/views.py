@@ -22,36 +22,45 @@ class FollowAPIView(APIView):
         else:
             user = request.user
 
-        is_following=Exists(Follow.objects.filter(follower=request.user, following=OuterRef('pk')))
-        
+        # Both lists are rendered by the same serializer, so both must carry the
+        # same annotations. The followers branch used to skip story_count and
+        # followers_count — and because those fields are read-only, DRF quietly
+        # left them out of the response instead of failing, so one of the two
+        # lists silently had fewer keys than the other.
+        annotations = {
+            "is_following": Exists(
+                Follow.objects.filter(follower=request.user, following=OuterRef('pk'))
+            ),
+            "story_count": Count(
+                'stories', distinct=True, filter=Q(stories__status='Published')
+            ),
+            # A second Count over a join would multiply against the first one.
+            # The subquery counts followers on its own and cannot interfere.
+            "followers_count": Subquery(
+                Follow.objects
+                .filter(following=OuterRef('pk'))
+                .values('following')
+                .annotate(count=Count('pk'))
+                .values('count')
+            ),
+        }
+
         if relationship == 'followers':
-            users = (
-                User.objects
-                .filter(following_relationships__following=user)
-                .select_related('profile')
-                .order_by('-created_at')
-                .annotate(is_following=is_following)
-            )
+            users = User.objects.filter(following_relationships__following=user)
         elif relationship == 'following':
-            users = (
-                User.objects
-                .filter(follower_relationships__follower=user)
-                .select_related('profile')
-                .annotate(
-                    is_following=is_following,
-                    story_count=Count('stories', distinct=True, filter=Q(stories__status='Published'),),
-                    # followers_count=Count("follower_relationships", distinct=True), 
-                    # Use a subquery to calculate followers independently and avoid JOIN-related count errors.
-                    followers_count=Subquery(Follow.objects.filter(following=OuterRef('pk')).values('following').annotate(count=Count('pk')).values('count')),
-                )
-                .order_by('-created_at')
-            )
+            users = User.objects.filter(follower_relationships__follower=user)
         else:
             raise ValidationError({"show": "Expected 'followers' or 'following'."})
+
+        users = users.select_related('profile').annotate(**annotations).order_by('-created_at')
         paginator = PageNumberPagination()
         paginator.page_size = 20
         page = paginator.paginate_queryset(users, request)
-        if page:
+        # `if page:` — an empty page is a valid page. Falsy, it fell through to
+        # the unpaginated branch, so a user with no followers got a bare array
+        # while everyone else got {count, next, previous, results}. The response
+        # shape must not depend on the data.
+        if page is not None:
             serializer = UserFollowSerializer(page, many=True, context={"request": request})
             return paginator.get_paginated_response(serializer.data)
         serializer = UserFollowSerializer(users, many=True, context={"request": request})
@@ -63,7 +72,7 @@ class FollowAPIView(APIView):
         username = serializer.validated_data['username']
         user = get_object_or_404(User, username=username)
         if user == request.user:
-            raise ValidationError('detail: The user cannot follow himself')
+            raise ValidationError({'detail': 'A user cannot follow themselves.'})
         follow, created = Follow.objects.get_or_create(follower=request.user, following=user)
         if created:
             is_following=True

@@ -111,3 +111,20 @@ celerybeat-schedule
 
 *.swp
 *.swo
+
+###############################################################################
+# Local only — never published
+###############################################################################
+
+# Editor / assistant configuration
+.claude/
+frontend/.claude/
+
+# Design mockups the frontend was built from
+UXUI&Frontend-Pages/
+
+# Internal notes (reviews, launch checklist, design system) — brand assets
+# and screenshots are the only public parts of docs/
+docs/*
+!docs/brand/
+!docs/screenshots/

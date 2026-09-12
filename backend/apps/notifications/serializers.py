@@ -14,6 +14,7 @@ class NotificationSerializer(serializers.ModelSerializer):
             'username': obj.actor.username if obj.actor else None,
             'full_name': obj.actor.get_full_name() if obj.actor else None,
             'avatar': (obj.actor.profile.avatar.url if obj.actor.profile.avatar else None) if obj.actor else None,
+            'is_verified': obj.actor.profile.is_identity_verified if obj.actor else False,
         }
 
     def get_target(self, obj):

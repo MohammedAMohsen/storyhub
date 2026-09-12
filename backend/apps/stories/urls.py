@@ -3,7 +3,9 @@ from rest_framework.routers import DefaultRouter
 from . import views
 
 
-urlpatterns = []
+urlpatterns = [
+    path('story-images/', views.StoryImageUploadView.as_view(), name='story-image-upload'),
+]
 
 router = DefaultRouter()
 router.register('stories', views.StoryViewSet, basename='stories')

@@ -21,7 +21,15 @@ class NotificationListAPIView(generics.ListAPIView):
     serializer_class = NotificationSerializer
     
     def get_queryset(self):
-        return super().get_queryset().filter(recipient=self.request.user).select_related("actor__profile", "content_type")
+        return (
+            super().get_queryset()
+            .filter(recipient=self.request.user)
+            .select_related("actor__profile", "content_type")
+            # `target` is a GenericForeignKey, so select_related cannot reach
+            # it; without this every notification row fetched its story or
+            # comment one query at a time.
+            .prefetch_related("target")
+        )
 
     def mark_as_read(self, notifications):
         Notification.objects.filter(

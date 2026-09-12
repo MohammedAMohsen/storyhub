@@ -1,4 +1,5 @@
-from rest_framework import viewsets
+from rest_framework import generics, viewsets
+from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -10,8 +11,11 @@ from apps.bookmarks.models import Bookmark
 from apps.likes.models import Like
 from apps.follows.models import Follow
 from .permissions import IsAuthor
-from .models import Story, Category, Tag
-from .serializers import StoryWriteSerializer, StorySerializer, CategorySerializer, TagSerializer
+from .models import Story, StoryImage, Category, Tag
+from .serializers import (
+    StoryWriteSerializer, StorySerializer, StoryImageSerializer,
+    CategorySerializer, TagSerializer,
+)
 
 
 class StoryViewSet(viewsets.ModelViewSet):
@@ -25,7 +29,9 @@ class StoryViewSet(viewsets.ModelViewSet):
         DjangoFilterBackend,
         filters.OrderingFilter,
     ]
-    filterset_fields = ['category__name', 'tags__name']
+    # Filtered by slug, not name: the slug is URL-safe and stable, so a shared
+    # link keeps working even if a category's label is tidied up later.
+    filterset_fields = ['category__slug', 'tags__name']
     ordering_fields = ['created_at']
     search_fields = [
         "^author__username",
@@ -116,6 +122,23 @@ class StoryViewSet(viewsets.ModelViewSet):
     def following_stories(self, request):
         queryset = self.get_queryset().filter(author__follower_relationships__follower=request.user,status=Story.StatusChoices.PUBLISHED)
         return self.serialize_queryset(queryset)
+
+
+class StoryImageUploadView(generics.CreateAPIView):
+    """POST an image, get back the URL to put in a story body.
+
+    Deliberately not an action on StoryViewSet: an image is uploaded while the
+    story is still being written and may have no story — and hanging it off
+    /stories/ would make any story slugged "upload-image" unreachable.
+    """
+
+    queryset = StoryImage.objects.all()
+    serializer_class = StoryImageSerializer
+    permission_classes = [IsAuthenticated]
+    parser_classes = [MultiPartParser, FormParser]
+
+    def perform_create(self, serializer):
+        serializer.save(author=self.request.user)
 
 
 class CategoryViewSet(viewsets.ReadOnlyModelViewSet):

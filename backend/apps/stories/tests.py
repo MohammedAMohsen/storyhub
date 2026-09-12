@@ -38,3 +38,116 @@ class AnonymousStoryAccessTests(TestCase):
     def test_anonymous_user_can_list_liked_stories(self):
         response = self.client.get("/api/stories/liked/")
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+class StoryHtmlSanitisationTests(TestCase):
+    """The body is untrusted markup; these are the shapes an attacker sends."""
+
+    def setUp(self):
+        self.client = APIClient()
+        self.author = User.objects.create_user(
+            username="writer1",
+            email="writer1@example.com",
+            password="StrongPass123",
+        )
+        self.client.force_authenticate(self.author)
+
+    def post(self, content):
+        return self.client.post(
+            "/api/stories/",
+            {"title": "A sufficiently long sanitisation title", "content": content},
+            format="json",
+        )
+
+    def test_script_tag_and_its_content_are_removed(self):
+        response = self.post("<p>safe</p><script>alert(1)</script>")
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        body = Story.objects.get(slug=response.data["slug"]).content
+        self.assertNotIn("script", body)
+        self.assertNotIn("alert(1)", body)
+
+    def test_event_handler_attribute_is_removed(self):
+        response = self.post('<p><img src="x" onerror="alert(1)"></p>')
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertNotIn("onerror", Story.objects.get(slug=response.data["slug"]).content)
+
+    def test_javascript_url_is_removed(self):
+        response = self.post('<p><a href="javascript:alert(1)">click</a></p>')
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertNotIn("javascript:", Story.objects.get(slug=response.data["slug"]).content)
+
+    def test_editor_markup_survives_intact(self):
+        response = self.post(
+            '<h2>Title</h2><p><strong>bold</strong> and <em>italic</em></p>'
+            '<ul><li>one</li></ul><a href="https://example.com">link</a>'
+        )
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        body = Story.objects.get(slug=response.data["slug"]).content
+        for fragment in ("<h2>", "<strong>", "<em>", "<ul>", "<li>", 'href="https://example.com"'):
+            self.assertIn(fragment, body)
+
+    def test_new_tab_links_always_carry_rel_noopener(self):
+        response = self.post('<p><a href="https://example.com" target="_blank">x</a></p>')
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertIn('rel="noopener noreferrer"', Story.objects.get(slug=response.data["slug"]).content)
+
+    def test_empty_markup_is_rejected(self):
+        self.assertEqual(self.post("<p></p>").status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_own_absolute_media_urls_are_stored_relative(self):
+        response = self.post('<p><img src="http://testserver/media/story/body/a.png"></p>')
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        body = Story.objects.get(slug=response.data["slug"]).content
+        self.assertIn('src="/media/story/body/a.png"', body)
+
+
+class StorySlugTests(TestCase):
+    """The slug is the story's public address; an unreachable one is a lost story."""
+
+    def setUp(self):
+        self.author = User.objects.create_user(
+            username="slugwriter", email="slugwriter@example.com", password="StrongPass123"
+        )
+
+    def test_arabic_title_produces_a_usable_slug(self):
+        story = Story.objects.create(
+            author=self.author, title="حارس المنارة في المساء", content="<p>نص</p>"
+        )
+        self.assertTrue(story.slug)
+        self.assertIn("المنارة", story.slug)
+
+    def test_duplicate_titles_get_distinct_slugs(self):
+        first = Story.objects.create(author=self.author, title="One title", content="<p>a</p>")
+        second = Story.objects.create(author=self.author, title="One title", content="<p>b</p>")
+        self.assertNotEqual(first.slug, second.slug)
+
+    def test_a_title_with_no_slugifiable_characters_still_gets_one(self):
+        story = Story.objects.create(author=self.author, title="!!!  ???", content="<p>a</p>")
+        self.assertTrue(story.slug)
+
+    def test_retitling_does_not_move_the_story(self):
+        story = Story.objects.create(author=self.author, title="Original", content="<p>a</p>")
+        original = story.slug
+        story.title = "Something else entirely"
+        story.save()
+        self.assertEqual(story.slug, original)
+
+
+class StoryTagLimitTests(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+        self.author = User.objects.create_user(
+            username="tagwriter", email="tagwriter@example.com", password="StrongPass123"
+        )
+        self.client.force_authenticate(self.author)
+
+    def test_a_flood_of_tags_is_rejected(self):
+        response = self.client.post(
+            "/api/stories/",
+            {
+                "title": "A story with far too many tags",
+                "content": "<p>body</p>",
+                "tags": [f"tag{index}" for index in range(30)],
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)

@@ -23,8 +23,8 @@ class UserAdmin(admin.ModelAdmin):
 
 @admin.register(Category)
 class CategoryAdmin(admin.ModelAdmin):
-    list_display = ("name","slug",)
-    search_fields = ("name",)
+    list_display = ("name", "name_ar", "slug")
+    search_fields = ("name", "name_ar")
 
 @admin.register(Tag)
 class TagAdmin(admin.ModelAdmin):

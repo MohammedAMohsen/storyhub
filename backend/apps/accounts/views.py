@@ -9,13 +9,16 @@ from django.db.models import Count, Exists, OuterRef, Value, BooleanField, Q
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from django.shortcuts import get_object_or_404
 from rest_framework import status
+from rest_framework.throttling import ScopedRateThrottle
 from djoser.views import UserViewSet
 from rest_framework_simplejwt.tokens import RefreshToken
+from rest_framework_simplejwt.views import TokenObtainPairView
 from .google_auth import verify_google_token, get_or_create_user_from_google
 from .services import change_user_email, confirm_user_email
 from .models import Profile
 from .serializers import (
     ChangeEmailSerializer,
+    LoginSerializer,
     ConfirmEmailChangeSerializer,
     LogoutSerializer,
     PrivateProfileSerializer,
@@ -26,12 +29,31 @@ from .serializers import (
 
 
 class CustomUserViewSet(UserViewSet):
+    # Djoser inherits these three onto this viewset. Every one of them is
+    # reachable without signing in and every one of them sends an email, so
+    # under the generous anonymous rate a stranger could aim 120 messages a
+    # minute at any address on the site — from our own mail account. They get
+    # the same tight budget as signing in.
+    MAIL_SENDING_ACTIONS = frozenset({
+        "resend_activation",
+        "reset_password",
+        "reset_username",
+    })
+
+    def get_throttles(self):
+        if self.action in self.MAIL_SENDING_ACTIONS:
+            self.throttle_scope = "auth"
+            return [ScopedRateThrottle()]
+        return super().get_throttles()
+
     @action(detail=False, methods=["POST"], url_path="change-email")
     def change_email(self, request):
         serializer = ChangeEmailSerializer(data=request.data, context={'request': request})
         serializer.is_valid(raise_exception=True)
         change_user_email(request.user, serializer.validated_data['email'])
-        return Response({"Verification email will be sent to your new email address."})
+        # `{"text"}` is a set, not a dict — it rendered as ["text"], an array,
+        # while every other endpoint answers with an object.
+        return Response({"detail": "Verification email will be sent to your new email address."})
 
     @action(detail=False, methods=["POST"], authentication_classes=[], permission_classes=[], url_path="confirm-email-change")
     def confirm_email_change(self, request):
@@ -118,18 +140,37 @@ class ProfileViewSet(viewsets.ReadOnlyModelViewSet):
                 story_count=Count('user__stories', distinct=True),
             ).first()
         )
+        # Without the request in context, DRF's ImageField cannot build an
+        # absolute URL — so this endpoint was answering with /media/... while
+        # the public profile answered with a full URL for the same picture.
+        context = {'request': request}
         if request.method == 'GET':
-            serializer = PrivateProfileSerializer(queryset)
+            serializer = PrivateProfileSerializer(queryset, context=context)
             return Response(serializer.data)
         is_partial = request.method == 'PATCH'
-        serializer = PrivateProfileSerializer(queryset, data=request.data, partial=is_partial)
+        serializer = PrivateProfileSerializer(
+            queryset, data=request.data, partial=is_partial, context=context
+        )
         serializer.is_valid(raise_exception=True)
         serializer.save()
         return Response(serializer.data)
 
 
+class ThrottledTokenObtainPairView(TokenObtainPairView):
+    """SimpleJWT's login view, with a budget.
+
+    This is the one endpoint where an attacker learns something by guessing, so
+    it gets the tight `auth` scope instead of the default anonymous rate.
+    """
+
+    throttle_scope = 'auth'
+    serializer_class = LoginSerializer
+
+
 class GoogleAuthAPIView(APIView):
     permission_classes = [AllowAny]
+    # Same reasoning as the login view: a Google token is a credential.
+    throttle_scope = 'auth'
     def post(self, request):
         serializer = GoogleAuthSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)

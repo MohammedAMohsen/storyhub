@@ -2,10 +2,25 @@ from rest_framework import serializers
 from .models import Comment
 
 
+# TextField has no length of its own, so without this a single comment could
+# carry megabytes into the database and into every reader's payload.
+COMMENT_MAX_LENGTH = 2000
+
+
 class CommentWriteSerializer(serializers.ModelSerializer):
     class Meta:
         model = Comment
         fields = ('content','parent')
+
+    def validate_content(self, value):
+        value = value.strip()
+        if not value:
+            raise serializers.ValidationError("A comment cannot be empty.")
+        if len(value) > COMMENT_MAX_LENGTH:
+            raise serializers.ValidationError(
+                f"A comment must be under {COMMENT_MAX_LENGTH} characters."
+            )
+        return value
 
     def validate(self, attrs):
         parent = attrs.get("parent")
@@ -22,39 +37,21 @@ class CommentSerializer(serializers.ModelSerializer):
     username = serializers.CharField(source='user.username')
     full_name = serializers.CharField(source='user.get_full_name')
     avatar = serializers.ImageField(source='user.profile.avatar')
+    # Free: the queryset already select_related's user__profile for the avatar.
+    is_verified = serializers.BooleanField(
+        source='user.profile.is_identity_verified', read_only=True
+    )
     replies_count = serializers.IntegerField(read_only=True)
-    likes_count = serializers.SerializerMethodField(read_only=True)
-    is_liked = serializers.SerializerMethodField(read_only=True)
+    # All three are annotations from CommentViewSet.base_queryset, not model
+    # fields — the database computes them once per page instead of the
+    # serializer asking two extra questions per comment.
+    likes_count = serializers.IntegerField(read_only=True)
+    is_liked = serializers.BooleanField(read_only=True)
+
     class Meta:
         model = Comment
         fields = (
-            'id', 'username', 'full_name', 'avatar','content',
+            'id', 'username', 'full_name', 'avatar', 'is_verified', 'content',
             'created_at', 'updated_at','parent', 'replies_count',
             'likes_count', 'is_liked',
         )
-    def get_likes_count(self, obj):
-        return obj.likes.count()
-    
-    def get_is_liked(self, obj):
-        request = self.context.get('request')
-        if not request.user.is_authenticated:
-            return False
-        return obj.likes.filter(user=request.user).exists()
-    
-    # TODO (PostgreSQL):
-    # Replace both `likes_count` and `is_liked` SerializerMethodFields with
-    # database annotations (Count + Exists) after migrating to PostgreSQL.
-    #
-    # Why not now?
-    # This project currently uses SQLite, which has limitations when querying
-    # GenericRelation objects whose target model uses a UUID primary key
-    # (Comment.id). These limitations lead to incorrect results and even
-    # OverflowError exceptions in some GenericForeignKey lookups.
-    #
-    # Current workaround:
-    # - likes_count -> obj.likes.count()
-    # - is_liked    -> obj.likes.filter(user=request.user).exists()
-    #
-    # PostgreSQL correctly handles these GenericRelation + UUID queries, making
-    # annotated Count("likes") and Exists(...) the preferred and more efficient
-    # implementation.

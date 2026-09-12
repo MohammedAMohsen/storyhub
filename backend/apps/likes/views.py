@@ -1,6 +1,9 @@
 from rest_framework.views import APIView
+from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticated
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.contrib.contenttypes.models import ContentType
+from django.db.models import Q
 from rest_framework.response import Response
 from django.shortcuts import get_object_or_404
 from apps.stories.models import Story
@@ -17,19 +20,23 @@ class LikeAPIView(APIView):
     }
 
     def toggle_like(self, model, object_id):
+        """Flip the like, in one statement rather than check-then-create.
+
+        The old exists()/create() pair had a window between the two: a
+        double-click could get both requests past the check, and the second
+        insert then broke the unique constraint and returned a 500.
+        get_or_create resolves that collision itself.
+        """
         content_type = ContentType.objects.get_for_model(model)
-        like = Like.objects.filter(
+        like, created = Like.objects.get_or_create(
             user=self.request.user,
             content_type=content_type,
-            object_id=str(object_id))
-        if like.exists():
-            like.delete()
-            return False
-        Like.objects.create(
-            user=self.request.user,
-            content_type=content_type,
-            object_id=str(object_id))
-        return True
+            object_id=str(object_id),
+        )
+        if created:
+            return True
+        like.delete()
+        return False
 
     def post(self, request):
         serializer = LikeSerializers(data=request.data)
@@ -37,7 +44,22 @@ class LikeAPIView(APIView):
         model_name = serializer.validated_data["type"]
         lookup_value = serializer.validated_data["object_id"]
         model, lookup_field = self.MODEL_MAP[model_name]
-        obj = get_object_or_404(model, **{lookup_field: lookup_value}) # this -> **{"slug": "django-rest"} == slug="django-rest"
+        queryset = model.objects.all()
+        if model is Story:
+            # A draft is visible only to its author, so it can only be liked by
+            # its author. Without this, a guessed slug confirms that an
+            # unpublished story exists.
+            queryset = queryset.filter(
+                Q(status=Story.StatusChoices.PUBLISHED) | Q(author=request.user)
+            )
+        try:
+            obj = get_object_or_404(queryset, **{lookup_field: lookup_value})
+        except (DjangoValidationError, ValueError):
+            # A malformed id never reaches the database: Django rejects it
+            # while preparing the query, and neither exception is one DRF
+            # renders — so a caller sending "not-a-uuid" got a 500 for their
+            # own bad input. It is a bad request, and it says so.
+            raise ValidationError({"object_id": "This is not a valid identifier."})
         is_liked = self.toggle_like(model, obj.pk)
         likes_count = obj.likes.count()
         return Response({
