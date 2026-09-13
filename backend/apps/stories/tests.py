@@ -151,3 +151,76 @@ class StoryTagLimitTests(TestCase):
             format="json",
         )
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+
+class OrphanedStoryImageSweepTests(TestCase):
+    """The daily sweep must take exactly the files nobody refers to."""
+
+    def setUp(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from django.utils import timezone
+        from datetime import timedelta
+        from .models import StoryImage
+
+        self.author = User.objects.create_user(
+            username="sweeper", email="sweeper@example.com", password="StrongPass123"
+        )
+        # A 1×1 PNG, so the ImageField has something real to store.
+        png = (
+            b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01"
+            b"\x08\x06\x00\x00\x00\x1f\x15\xc4\x89\x00\x00\x00\rIDATx\x9cc\xf8\x0f"
+            b"\x00\x01\x01\x01\x00\x18\xdd\x8d\xb4\x00\x00\x00\x00IEND\xaeB`\x82"
+        )
+
+        def upload(name):
+            return StoryImage.objects.create(
+                author=self.author, image=SimpleUploadedFile(name, png, content_type="image/png")
+            )
+
+        self.used = upload("used.png")
+        self.orphan = upload("orphan.png")
+        self.fresh = upload("fresh.png")
+        # Two of them are a day and a half old; the third was uploaded just now.
+        old = timezone.now() - timedelta(hours=36)
+        StoryImage.objects.filter(pk__in=[self.used.pk, self.orphan.pk]).update(created_at=old)
+
+        Story.objects.create(
+            author=self.author,
+            title="Has a picture",
+            content=f'<p>look</p><img src="/media/{self.used.image.name}" alt="">',
+        )
+
+    def test_only_old_unreferenced_images_are_removed(self):
+        from .models import StoryImage
+        from .tasks import delete_orphaned_story_images
+
+        removed = delete_orphaned_story_images()
+
+        self.assertEqual(removed, 1)
+        remaining = set(StoryImage.objects.values_list("pk", flat=True))
+        self.assertEqual(remaining, {self.used.pk, self.fresh.pk})
+
+    def test_a_draft_counts_as_a_reference(self):
+        from .models import StoryImage
+        from .tasks import delete_orphaned_story_images
+
+        Story.objects.create(
+            author=self.author,
+            title="Unfinished",
+            status=Story.StatusChoices.DRAFT,
+            content=f'<img src="/media/{self.orphan.image.name}" alt="">',
+        )
+        self.assertEqual(delete_orphaned_story_images(), 0)
+        self.assertTrue(StoryImage.objects.filter(pk=self.orphan.pk).exists())
+
+    def test_the_file_goes_with_the_row(self):
+        from .tasks import delete_orphaned_story_images
+
+        storage = self.orphan.image.storage
+        name = self.orphan.image.name
+        self.assertTrue(storage.exists(name))
+        # django-cleanup deletes the file when the transaction commits, and a
+        # TestCase never commits — so run the queued on-commit work by hand.
+        with self.captureOnCommitCallbacks(execute=True):
+            delete_orphaned_story_images()
+        self.assertFalse(storage.exists(name))

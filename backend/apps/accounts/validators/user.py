@@ -3,12 +3,14 @@ import re
 
 
 RESERVED_USERNAMES = {
-    "admin",
-    "administrator",
-    "root",
-    "superuser",
-    "system",
-    "support",
+    # roles
+    "admin", "administrator", "root", "superuser", "system", "support",
+    # every top-level path the site or the server owns — a profile at
+    # /<username> must never shadow one of these
+    "api", "auth", "static", "media", "assets",
+    "stories", "story", "explore", "help", "privacy", "login", "signup",
+    "write", "settings", "profile", "saved", "following", "notifications",
+    "activate",
 }
 
 USERNAME_PATTERN = re.compile(r"^[a-zA-Z\u0621-\u064A][a-zA-Z0-9\u0621-\u064A_]*[a-zA-Z0-9\u0621-\u064A]$")

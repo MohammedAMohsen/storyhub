@@ -32,6 +32,7 @@ const PublicProfile = lazy(() =>
 );
 const Settings = lazy(() => import("@/pages/Settings").then((m) => ({ default: m.Settings })));
 const Help = lazy(() => import("@/pages/Help").then((m) => ({ default: m.Help })));
+const Privacy = lazy(() => import("@/pages/Privacy").then((m) => ({ default: m.Privacy })));
 const NotFound = lazy(() => import("@/pages/NotFound").then((m) => ({ default: m.NotFound })));
 const FollowRequired = lazy(() =>
   import("@/pages/FollowRequired").then((m) => ({ default: m.FollowRequired }))
@@ -91,6 +92,7 @@ export default function App() {
                   <Route path="/explore" element={<Explore />} />
                   <Route path="/story/:slug" element={<StoryDetail />} />
                   <Route path="/help" element={<Help />} />
+                  <Route path="/privacy" element={<Privacy />} />
                   <Route element={<RequireAuth />}>
                     <Route path="/my-stories" element={<MyStories />} />
                     <Route path="/saved" element={<Bookmarks />} />

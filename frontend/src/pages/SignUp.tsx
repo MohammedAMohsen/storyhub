@@ -197,6 +197,12 @@ export function SignUp() {
           {t("auth.signupCta")}
         </Button>
       </form>
+      <p className="mt-4 text-center text-caption text-ink-muted">
+        {t("auth.agreePrefix")}{" "}
+        <Link to="/privacy" className="underline hover:text-ink">
+          {t("auth.agreeLink")}
+        </Link>
+      </p>
     </AuthLayout>
   );
 }

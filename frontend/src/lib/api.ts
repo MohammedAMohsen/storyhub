@@ -1,9 +1,12 @@
 import axios from "axios";
 import { useAuthStore } from "../store/authStore";
 
-export const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL,
-});
+// Where the API lives. Empty in production — the front end is served from the
+// same domain, so every request is a relative URL — and set only in
+// development, where Vite runs on its own port.
+const API_URL = import.meta.env.VITE_API_URL ?? "";
+
+export const api = axios.create({ baseURL: API_URL });
 
 api.interceptors.request.use((config) => {
   const token = useAuthStore.getState().accessToken;
@@ -36,7 +39,7 @@ api.interceptors.response.use(
 
       isRefreshing = true;
       try {
-        const { data } = await axios.post(`${import.meta.env.VITE_API_URL}/auth/jwt/refresh/`, {
+        const { data } = await axios.post(`${API_URL}/auth/jwt/refresh/`, {
           refresh: refreshToken,
         });
         setAccessToken(data.access);

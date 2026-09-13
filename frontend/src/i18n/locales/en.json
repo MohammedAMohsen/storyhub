@@ -20,7 +20,8 @@
     "expandMenu": "Expand menu",
     "collapseMenu": "Collapse menu",
     "openMenu": "Open menu",
-    "primary": "Main navigation"
+    "primary": "Main navigation",
+    "privacy": "Privacy"
   },
   "common": {
     "save": "Save",
@@ -326,7 +327,9 @@
     "resendAgain": "Send again",
     "resendAgainIn_one": "Send again in {{count}} second",
     "resendAgainIn_other": "Send again in {{count}} seconds",
-    "notActivated": "This account has not been activated yet. Check your inbox for the link we sent when you signed up."
+    "notActivated": "This account has not been activated yet. Check your inbox for the link we sent when you signed up.",
+    "agreePrefix": "By creating an account you accept the",
+    "agreeLink": "privacy policy and terms"
   },
   "settings": {
     "title": "Settings",
@@ -673,5 +676,101 @@
       "writer": "Your page",
       "close": "Your turn"
     }
+  },
+  "privacy": {
+    "title": "Privacy and terms",
+    "subtitle": "What StoryHub keeps about you, why, and what is expected of everyone here.",
+    "updated": "Last updated: 13 September 2026",
+    "termsTitle": "Terms of use",
+    "sections": [
+      {
+        "h": "Who runs StoryHub",
+        "p": [
+          "StoryHub is built and run by Mohammed Mohsen as an independent project. Questions about this page, or about your data, go to {{email}}."
+        ]
+      },
+      {
+        "h": "What we collect",
+        "p": [
+          "Your account: an email address, your first and last name, a username and a password. The password is stored as a one-way hash — nobody, including us, can read it.",
+          "If you sign in with Google, Google sends us your name, email address and profile picture. We keep the name and email. We never receive your Google password, and you can add a StoryHub password later from Settings.",
+          "Your profile, all of it optional: a picture, a cover image, a bio, and links to your website, GitHub and LinkedIn. These are public. Your location and date of birth are private and shown only to you.",
+          "What you do here: stories, drafts, comments, likes, bookmarks, and the writers you follow. Published stories, comments, likes and follows are public. Drafts, bookmarks and notifications are yours alone.",
+          "Technical records: like every web server, ours logs the address and browser type of each request. Those logs exist for security and are kept briefly. There are no analytics scripts and no advertising trackers on StoryHub."
+        ]
+      },
+      {
+        "h": "How we use it",
+        "p": [
+          "To run the site: show your stories to readers, tell you when someone comments or follows you, and keep your session signed in.",
+          "To email you only when the site needs to — activating your account, resetting a password, confirming a new email address. StoryHub sends no newsletters and no marketing mail.",
+          "To keep the site safe: request limits, and removing content that breaks the terms below."
+        ]
+      },
+      {
+        "h": "Pictures you upload",
+        "p": [
+          "Every picture is resized and re-encoded when it is uploaded, and the metadata a phone or camera embeds in it — including location coordinates — is removed. What is stored is the picture, not where it was taken."
+        ]
+      },
+      {
+        "h": "Cookies and your browser",
+        "p": [
+          "StoryHub sets no tracking cookies. Your browser keeps your sign-in tokens, your theme and your language locally so the site remembers you; signing out clears the tokens."
+        ]
+      },
+      {
+        "h": "Who else sees your data",
+        "p": [
+          "Nobody buys it and nobody is sold it. Three services touch it, each for one job: the hosting provider whose server the site runs on, Google when you choose to sign in with it, and Gmail through which our emails are sent."
+        ]
+      },
+      {
+        "h": "How long we keep it, and deleting it",
+        "p": [
+          "For as long as your account exists. Deleting your account from Settings removes your profile, your stories and drafts, your comments and your uploads. Pictures no story refers to any more are cleared automatically.",
+          "Backups may hold a copy for up to thirty days after deletion, and then it is gone."
+        ]
+      },
+      {
+        "h": "Your choices",
+        "p": [
+          "Everything about you can be seen and changed in Settings, and the account can be deleted there too. For anything else, write to {{email}}."
+        ]
+      },
+      {
+        "h": "Age",
+        "p": [
+          "StoryHub is for people aged 13 and over."
+        ]
+      },
+      {
+        "h": "Changes to this page",
+        "p": [
+          "When this page changes, the date at the top changes with it. A change that affects you materially will be announced on the site."
+        ]
+      }
+    ],
+    "terms": [
+      {
+        "h": "What belongs here",
+        "p": [
+          "True stories, in your own words: what happened to you, what you learned, what you think. Not fiction, and not writing that is not yours.",
+          "Nothing illegal, and nothing that harasses, threatens or degrades another person. StoryHub may remove content, or an account, that breaks this."
+        ]
+      },
+      {
+        "h": "Your writing stays yours",
+        "p": [
+          "You keep every right to what you publish. By publishing it here you let StoryHub show it to readers, which is the whole point of publishing it here."
+        ]
+      },
+      {
+        "h": "Availability",
+        "p": [
+          "StoryHub is a personal project offered as it is. It may change, pause or close; if it closes, you will be given time to keep a copy of what you wrote."
+        ]
+      }
+    ]
   }
 }

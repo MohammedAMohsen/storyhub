@@ -95,6 +95,9 @@ export function ClosingSection() {
             <Link to="/help" className="transition-colors duration-150 hover:text-on-panel">
               {t("nav.help")}
             </Link>
+            <Link to="/privacy" className="transition-colors duration-150 hover:text-on-panel">
+              {t("nav.privacy")}
+            </Link>
           </nav>
 
           {/* The one place the page names its maker: a credit in the footer,

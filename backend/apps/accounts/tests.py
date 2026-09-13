@@ -170,3 +170,36 @@ class InactiveAccountLoginTests(TestCase):
         response = self.login("inactive@example.com", "StrongPass123")
         self.assertNotIn("access", response.data)
         self.assertNotIn("refresh", response.data)
+
+from io import BytesIO
+
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import SimpleTestCase
+from PIL import Image
+
+from apps.accounts.validators.image import shrink
+
+
+class ShrinkTests(SimpleTestCase):
+    """Builds a picture in memory, runs it through `shrink`, reads it back."""
+
+    def upload(self, width, height, fmt="JPEG"):
+        buffer = BytesIO()
+        Image.new("RGB", (width, height), "teal").save(buffer, format=fmt)
+        return SimpleUploadedFile(f"photo.{fmt.lower()}", buffer.getvalue())
+
+    def test_large_picture_is_capped_and_re_encoded_as_webp(self):
+        result = shrink(self.upload(4000, 2500), 1600)
+        stored = Image.open(BytesIO(result.read()))
+        self.assertEqual(stored.format, "WEBP")
+        self.assertEqual(stored.size, (1600, 1000))
+        self.assertTrue(result.name.endswith(".webp"))
+
+    def test_small_picture_is_never_enlarged(self):
+        result = shrink(self.upload(300, 200), 1600)
+        self.assertEqual(Image.open(BytesIO(result.read())).size, (300, 200))
+
+    def test_non_image_is_refused(self):
+        from rest_framework.exceptions import ValidationError
+        with self.assertRaises(ValidationError):
+            shrink(SimpleUploadedFile("photo.jpg", b"not an image at all"), 1600)

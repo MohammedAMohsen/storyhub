@@ -1,5 +1,6 @@
 from pathlib import Path
 from datetime import timedelta
+from celery.schedules import crontab
 from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 import os
@@ -31,15 +32,28 @@ TESTING = "test" in sys.argv or os.getenv("PYTEST_VERSION") is not None
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.getenv('SECRET_KEY')
-
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.getenv('DEBUG', 'False') == 'True'
 
-ALLOWED_HOSTS = os.getenv('ALLOWED_HOSTS', '').split(',')
+SECRET_KEY = required_env('SECRET_KEY')
 
-CORS_ALLOWED_ORIGINS = ['http://localhost:5173', 'http://127.0.0.1:5173',]
+
+def env_list(name, default=''):
+    """A comma-separated variable as a clean list. ''.split(',') gives [''],
+    which is not "no hosts" but "one empty host" — and with DEBUG=False
+    Django then answers every request with 400."""
+    return [item.strip() for item in os.getenv(name, default).split(',') if item.strip()]
+
+ALLOWED_HOSTS = env_list('ALLOWED_HOSTS')
+
+# Which browser origins may call the API. With the front end served from the
+# same domain this list is never consulted; it exists for development, where
+# Vite runs on its own port.
+CORS_ALLOWED_ORIGINS = env_list('CORS_ALLOWED_ORIGINS', 'http://localhost:5173,http://127.0.0.1:5173')
+
+# Django 4+ refuses a POST (the admin's forms) from an origin it was not told
+# to trust — scheme included.
+CSRF_TRUSTED_ORIGINS = env_list('CSRF_TRUSTED_ORIGINS')
 
 DOMAIN = os.getenv('FRONTEND_URL', 'localhost:5173')
 
@@ -205,9 +219,16 @@ USE_TZ = True
 
 STATIC_URL = 'static/'
 
+# Where `collectstatic` gathers the admin's CSS/JS on the server; Nginx serves
+# this folder directly. Never used in development (runserver serves them).
+STATIC_ROOT = BASE_DIR / 'staticfiles'
+
 MEDIA_URL = "/media/"
 
-MEDIA_ROOT = BASE_DIR / "media"
+# On the server this points outside the repository, so a fresh clone or a
+# reset never touches the uploads. Unset (development) it stays beside the code.
+MEDIA_ROOT = Path(os.getenv('MEDIA_ROOT', BASE_DIR / "media"))
+
 
 # SMTP Contfiguration
 EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
@@ -296,17 +317,29 @@ DJOSER = {
 # the declared type of an uploaded file and rendering it as HTML.
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = "DENY"
-# The rest of the hardening (SECURE_SSL_REDIRECT, SECURE_HSTS_SECONDS,
-# SESSION_COOKIE_SECURE, CSRF_COOKIE_SECURE, ALLOWED_HOSTS and
-# CORS_ALLOWED_ORIGINS from the environment) all assume HTTPS and a real
-# domain. They belong to the deployment step — see docs/BACKEND-REVIEW.md §5.
 
+if not DEBUG:
+    # Nginx ends the TLS connection and talks plain HTTP to gunicorn, so Django
+    # only knows a request was HTTPS by this header. Without it SSL_REDIRECT
+    # would redirect forever.
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SECURE_SSL_REDIRECT = True
+    # Browsers remember "HTTPS only" for a year. Safe because SSL_REDIRECT
+    # already makes plain HTTP unreachable.
+    SECURE_HSTS_SECONDS = 31536000
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+
+
+# One Redis, three databases: 1 cache, 2 Celery queue, 3 Celery results.
+REDIS_URL = os.getenv('REDIS_URL', 'redis://127.0.0.1:6379')
 
 # CACHE REDIS
 CACHES = {
     "default": {
         "BACKEND": "django_redis.cache.RedisCache",
-        "LOCATION": "redis://127.0.0.1:6379/1",
+        "LOCATION": f"{REDIS_URL}/1",
         "OPTIONS": {
             "CLIENT_CLASS": "django_redis.client.DefaultClient",
         }
@@ -320,6 +353,10 @@ CACHES = {
 # Django rebuilds the database for a test run; the cache deserves the same.
 if TESTING:
     CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
+    # Uploads made by tests land in a scratch folder, never among real media.
+    import atexit, shutil, tempfile
+    MEDIA_ROOT = Path(tempfile.mkdtemp(prefix="storyhub-test-media-"))
+    atexit.register(shutil.rmtree, MEDIA_ROOT, ignore_errors=True)
     # PBKDF2 is deliberately slow, which is right in production and pure waste
     # in a suite that creates a user per test: the 46 tests spent most of two
     # minutes hashing throwaway passwords. Only the speed changes — every test
@@ -328,5 +365,18 @@ if TESTING:
 
 
 # tell celery about Redis - same URL as CACHES setting
-CELERY_BROKER_URL = 'redis://127.0.0.1:6379/2'
-CELERY_RESULT_BACKEND = 'redis://127.0.0.1:6379/3'
+CELERY_BROKER_URL = f'{REDIS_URL}/2'
+CELERY_RESULT_BACKEND = f'{REDIS_URL}/3'
+
+# Periodic work. Celery's own beat scheduler reads this table — no extra
+# package, no database table. The worker is started with `-B` so beat runs
+# inside it; that is right for exactly one worker process, which is what a
+# single server runs. A second worker would need beat moved to its own
+# process, or every job would run twice.
+CELERY_BEAT_SCHEDULE = {
+    "delete-orphaned-story-images": {
+        "task": "apps.stories.tasks.delete_orphaned_story_images",
+        # 04:00 UTC, the quietest hour for the site's readers.
+        "schedule": crontab(hour=4, minute=0),
+    },
+}

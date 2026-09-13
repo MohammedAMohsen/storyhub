@@ -1,0 +1,24 @@
+[Unit]
+Description=StoryHub background worker (Celery, with the beat scheduler)
+After=network.target redis-server.service postgresql.service
+Wants=redis-server.service postgresql.service
+
+[Service]
+User=storyhub
+Group=storyhub
+WorkingDirectory=/srv/storyhub/app/backend
+# -B runs the beat scheduler inside this worker. Right for exactly one worker
+# process; a second worker would need beat in a unit of its own.
+ExecStart=/srv/storyhub/app/backend/.venv/bin/celery -A config worker -B \
+    --loglevel=info \
+    --concurrency=2 \
+    --schedule=/srv/storyhub/celerybeat-schedule
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ReadWritePaths=/srv/storyhub
+
+[Install]
+WantedBy=multi-user.target

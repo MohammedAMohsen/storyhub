@@ -128,3 +128,5 @@ UXUI&Frontend-Pages/
 docs/*
 !docs/brand/
 !docs/screenshots/
+
+celerybeat-schedule*

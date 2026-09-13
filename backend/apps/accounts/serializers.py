@@ -13,6 +13,7 @@ from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from .models import User, Profile
 from .services import username_candidates
 from .validators import validate_username, validate_email, validate_avatar_cover, validate_name
+from .validators.image import _check, shrink, AVATAR_MAX_SIDE
 
 
 
@@ -140,7 +141,8 @@ class PrivateProfileSerializer(serializers.ModelSerializer):
             'is_identity_verified': {'read_only': True}
         }
     def validate_avatar(self, value):
-        return validate_avatar_cover(value)
+        _check(value, "Avatar")
+        return shrink(value, AVATAR_MAX_SIDE)
 
     def validate_cover(self, value):
         return validate_avatar_cover(value)
