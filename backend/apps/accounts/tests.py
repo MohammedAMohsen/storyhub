@@ -203,3 +203,18 @@ class ShrinkTests(SimpleTestCase):
         from rest_framework.exceptions import ValidationError
         with self.assertRaises(ValidationError):
             shrink(SimpleUploadedFile("photo.jpg", b"not an image at all"), 1600)
+
+class SeedMediaDefaultsTests(SimpleTestCase):
+    """The two default pictures must land exactly where the model points."""
+
+    def test_defaults_are_copied_into_media_root(self):
+        from pathlib import Path
+        from django.conf import settings
+        from django.core.management import call_command
+        from apps.accounts.models import Profile
+
+        call_command("seed_media_defaults", verbosity=0)
+        for field in ("avatar", "cover"):
+            path = Path(settings.MEDIA_ROOT) / Profile._meta.get_field(field).default
+            self.assertTrue(path.exists(), f"{field} default missing at {path}")
+            self.assertGreater(path.stat().st_size, 1000)

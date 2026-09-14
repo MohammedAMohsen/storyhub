@@ -267,6 +267,7 @@ cp .env.example .env               # then fill it in — see Environment variabl
 createdb storyhub_db               # or create the database however you prefer
 
 python manage.py migrate           # also seeds the categories, with their Arabic labels
+python manage.py seed_media_defaults   # the default profile picture and cover, into MEDIA_ROOT
 python manage.py createsuperuser
 python manage.py runserver
 ```

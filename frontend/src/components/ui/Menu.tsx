@@ -1,6 +1,24 @@
+import { useState, useSyncExternalStore } from "react";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
-import { ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/cn";
+
+/** Below this width a side panel has nowhere to open. */
+const NARROW = "(max-width: 639px)";
+
+function subscribeNarrow(onChange: () => void) {
+  const query = window.matchMedia(NARROW);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
+function useNarrowScreen(): boolean {
+  return useSyncExternalStore(
+    subscribeNarrow,
+    () => window.matchMedia(NARROW).matches,
+    () => false
+  );
+}
 
 /**
  * modal={false} on purpose. Radix's modal dropdown locks body scroll, and with a
@@ -38,8 +56,14 @@ export function MenuContent({
       <DropdownMenu.Content
         align={align}
         sideOffset={6}
-        style={{ zIndex: "var(--z-dropdown)" }}
-        className={cn(panel, className)}
+        collisionPadding={8}
+        // Never taller than the room below the trigger: on a phone, with the
+        // sub-panels folded inline, the account menu can run past the fold.
+        style={{
+          zIndex: "var(--z-dropdown)",
+          maxHeight: "var(--radix-dropdown-menu-content-available-height)",
+        }}
+        className={cn(panel, "overflow-y-auto", className)}
       >
         {children}
       </DropdownMenu.Content>
@@ -77,8 +101,17 @@ export function MenuItem({
   );
 }
 
-/** A nested panel — used so theme and language stay one click away without
- *  spilling every option into the top level of the account menu. */
+/**
+ * A nested panel — used so theme and language stay one click away without
+ * spilling every option into the top level of the account menu.
+ *
+ * On a narrow screen there is no side for the panel to open on: Radix flips
+ * it to whichever side has more room, and on a phone neither has enough, so
+ * the options ran off the edge in both text directions. Below `sm` the row
+ * stays a row — same icon, same label — and tapping it unfolds the options
+ * *beneath it, inside the menu*, the way a phone menu expands. The menu is
+ * kept open by preventing the select; it closes when an option is chosen.
+ */
 export function MenuSub({
   trigger,
   children,
@@ -86,6 +119,38 @@ export function MenuSub({
   trigger: React.ReactNode;
   children: React.ReactNode;
 }) {
+  const narrow = useNarrowScreen();
+  const [unfolded, setUnfolded] = useState(false);
+
+  if (narrow) {
+    return (
+      <>
+        <DropdownMenu.Item
+          aria-expanded={unfolded}
+          onSelect={(event) => {
+            event.preventDefault();
+            setUnfolded((open) => !open);
+          }}
+          className={cn(
+            item,
+            "text-ink-secondary data-[highlighted]:bg-surface-subtle data-[highlighted]:text-ink",
+            unfolded && "text-ink"
+          )}
+        >
+          {trigger}
+          {unfolded ? (
+            <ChevronDown size={15} aria-hidden="true" className="ms-auto" />
+          ) : (
+            <ChevronRight size={15} aria-hidden="true" className="ms-auto rtl:rotate-180" />
+          )}
+        </DropdownMenu.Item>
+        {unfolded && (
+          <div className="mb-1 ms-4 border-s border-border ps-1">{children}</div>
+        )}
+      </>
+    );
+  }
+
   return (
     <DropdownMenu.Sub>
       <DropdownMenu.SubTrigger
@@ -100,6 +165,7 @@ export function MenuSub({
       <DropdownMenu.Portal>
         <DropdownMenu.SubContent
           sideOffset={4}
+          collisionPadding={8}
           style={{ zIndex: "var(--z-dropdown)" }}
           className={cn(panel, "min-w-40")}
         >
