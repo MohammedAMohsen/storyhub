@@ -134,6 +134,10 @@ export function useFollowUser() {
       void queryClient.invalidateQueries({ queryKey: ["follow-list"] });
       void queryClient.invalidateQueries({ queryKey: ["profile"] });
       void queryClient.invalidateQueries({ queryKey: ["profile-me"] });
+      // Following someone changes what you may read: their followers-only
+      // stories join your feed, and a gated story page opens.
+      void queryClient.invalidateQueries({ queryKey: ["stories"] });
+      void queryClient.invalidateQueries({ queryKey: ["story"] });
     },
   });
 }

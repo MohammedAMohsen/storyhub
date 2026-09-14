@@ -3,7 +3,6 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticated
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.contrib.contenttypes.models import ContentType
-from django.db.models import Q
 from rest_framework.response import Response
 from django.shortcuts import get_object_or_404
 from apps.stories.models import Story
@@ -46,11 +45,14 @@ class LikeAPIView(APIView):
         model, lookup_field = self.MODEL_MAP[model_name]
         queryset = model.objects.all()
         if model is Story:
-            # A draft is visible only to its author, so it can only be liked by
-            # its author. Without this, a guessed slug confirms that an
-            # unpublished story exists.
-            queryset = queryset.filter(
-                Q(status=Story.StatusChoices.PUBLISHED) | Q(author=request.user)
+            # Only a story you can read can be liked: a draft by its author,
+            # a followers-only story by a follower. Anything else is a 404,
+            # so a guessed slug confirms nothing.
+            queryset = Story.objects.visible_to(request.user, with_own_unpublished=True)
+        else:
+            # And a comment is readable exactly when its story is.
+            queryset = Comment.objects.filter(
+                story__in=Story.objects.visible_to(request.user, with_own_unpublished=True)
             )
         try:
             obj = get_object_or_404(queryset, **{lookup_field: lookup_value})

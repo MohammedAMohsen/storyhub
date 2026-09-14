@@ -12,9 +12,11 @@ class Notification(models.Model):
         REPLIED = "replied", "Replied"
         NEW_FOLLOWER = "new_follower", "New Follower"
         COMPLETE_PROFILE = "complete_profile", "Complete Profile"
+        # A writer you follow published a story. Sent once per story, when it
+        # is first published; the target is the story.
+        STORY_PUBLISHED = "story_published", "Story Published"
 
         # Things that can be added later:
-        # STORY_PUBLISHED = ...
         # ACCOUNT_VERIFIED = ...
         # PASSWORD_CHANGED = ...
 

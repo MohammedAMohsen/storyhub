@@ -57,6 +57,13 @@ class CommentViewSet(viewsets.ModelViewSet):
         queryset = self.base_queryset()
         if not story_slug and self.action == 'list':
             raise ValidationError(detail="Story parameter is required.")
+        # Reading a thread is reading the story: a followers-only story's
+        # comments are for the same readers. Editing or deleting your own
+        # comment needs no such check — IsOwner covers it.
+        if self.action in ('list', 'retrieve', 'replies'):
+            queryset = queryset.filter(
+                story__in=Story.objects.visible_to(self.request.user, with_own_unpublished=True)
+            )
         if self.action == 'list':
             return queryset.filter(story__slug=story_slug, parent__isnull=True)
         return queryset
@@ -74,7 +81,7 @@ class CommentViewSet(viewsets.ModelViewSet):
         return context
 
     def perform_create(self, serializer):
-        story = get_object_or_404(Story, slug=self.get_story_slug, status=Story.StatusChoices.PUBLISHED)
+        story = get_object_or_404(Story.objects.visible_to(self.request.user), slug=self.get_story_slug)
         return serializer.save(user=self.request.user, story=story)
 
     def get_permissions(self):

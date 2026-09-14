@@ -224,3 +224,204 @@ class OrphanedStoryImageSweepTests(TestCase):
         with self.captureOnCommitCallbacks(execute=True):
             delete_orphaned_story_images()
         self.assertFalse(storage.exists(name))
+
+
+class StoryVisibilityTests(TestCase):
+    """Who may read a followers-only story — the rule, and every door it guards."""
+
+    def setUp(self):
+        from apps.follows.models import Follow
+
+        def user(name):
+            return User.objects.create_user(
+                username=name, email=f"{name}@example.com", password="StrongPass123"
+            )
+
+        self.author = user("author")
+        self.follower = user("follower")
+        self.stranger = user("stranger")
+        Follow.objects.create(follower=self.follower, following=self.author)
+
+        self.public = Story.objects.create(
+            author=self.author, title="For everyone", content="<p>a</p>",
+            status=Story.StatusChoices.PUBLISHED,
+        )
+        self.gated = Story.objects.create(
+            author=self.author, title="For my followers", content="<p>b</p>",
+            status=Story.StatusChoices.PUBLISHED,
+            visibility=Story.VisibilityChoices.FOLLOWERS,
+        )
+        self.draft = Story.objects.create(
+            author=self.author, title="Not yet", content="<p>c</p>",
+            visibility=Story.VisibilityChoices.FOLLOWERS,
+        )
+
+    def visible(self, user):
+        return set(Story.objects.visible_to(user).values_list("slug", flat=True))
+
+    # ── the rule ─────────────────────────────────────────────────────────
+
+    def test_a_visitor_sees_only_public_stories(self):
+        from django.contrib.auth.models import AnonymousUser
+        self.assertEqual(self.visible(AnonymousUser()), {self.public.slug})
+
+    def test_a_stranger_sees_only_public_stories(self):
+        self.assertEqual(self.visible(self.stranger), {self.public.slug})
+
+    def test_a_follower_sees_the_followers_only_story(self):
+        self.assertEqual(self.visible(self.follower), {self.public.slug, self.gated.slug})
+
+    def test_the_author_sees_their_own_but_not_drafts_in_feeds(self):
+        self.assertEqual(self.visible(self.author), {self.public.slug, self.gated.slug})
+        with_drafts = Story.objects.visible_to(self.author, with_own_unpublished=True)
+        self.assertIn(self.draft, with_drafts)
+
+    def test_unfollowing_closes_the_door(self):
+        from apps.follows.models import Follow
+        Follow.objects.filter(follower=self.follower, following=self.author).delete()
+        self.assertEqual(self.visible(self.follower), {self.public.slug})
+
+    def test_a_public_story_by_a_followed_author_is_listed_once(self):
+        # OR-ing a join would duplicate the row; Exists must not.
+        self.assertEqual(Story.objects.visible_to(self.follower).filter(pk=self.public.pk).count(), 1)
+        self.assertEqual(Story.objects.visible_to(self.follower).count(), 2)
+
+    # ── the doors ────────────────────────────────────────────────────────
+
+    def test_the_feed_hides_it_from_strangers_and_shows_it_to_followers(self):
+        client = APIClient()
+        client.force_authenticate(self.stranger)
+        slugs = {s["slug"] for s in client.get("/api/stories/").data["results"]}
+        self.assertNotIn(self.gated.slug, slugs)
+
+        client.force_authenticate(self.follower)
+        slugs = {s["slug"] for s in client.get("/api/stories/").data["results"]}
+        self.assertIn(self.gated.slug, slugs)
+
+    def test_the_writers_page_keeps_the_same_rule(self):
+        client = APIClient()
+        client.force_authenticate(self.stranger)
+        slugs = {s["slug"] for s in client.get("/api/stories/author/author/").data["results"]}
+        self.assertEqual(slugs, {self.public.slug})
+
+    def test_a_direct_link_answers_403_with_an_invitation(self):
+        client = APIClient()
+        response = client.get(f"/api/stories/{self.gated.slug}/")
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(response.data["detail"], "followers_only")
+        self.assertEqual(response.data["author"]["username"], "author")
+        # The invitation names the writer, never the story.
+        self.assertNotIn("title", response.data)
+
+    def test_a_direct_link_opens_for_a_follower_and_the_author(self):
+        client = APIClient()
+        for reader in (self.follower, self.author):
+            client.force_authenticate(reader)
+            self.assertEqual(client.get(f"/api/stories/{self.gated.slug}/").status_code, 200)
+
+    def test_a_draft_stays_a_plain_404_for_everyone_else(self):
+        client = APIClient()
+        client.force_authenticate(self.follower)
+        self.assertEqual(client.get(f"/api/stories/{self.draft.slug}/").status_code, 404)
+
+    def test_strangers_cannot_like_save_or_comment(self):
+        client = APIClient()
+        client.force_authenticate(self.stranger)
+        like = client.post("/api/like/", {"type": "story", "object_id": self.gated.slug}, format="json")
+        save = client.post("/api/bookmarks/", {"story_slug": self.gated.slug}, format="json")
+        comment = client.post(
+            f"/api/comments/?story={self.gated.slug}", {"content": "hi"}, format="json"
+        )
+        self.assertEqual((like.status_code, save.status_code, comment.status_code), (404, 404, 404))
+        thread = client.get(f"/api/comments/?story={self.gated.slug}")
+        self.assertEqual(thread.data["results"], [])
+
+    def test_followers_can_like_save_and_comment(self):
+        client = APIClient()
+        client.force_authenticate(self.follower)
+        like = client.post("/api/like/", {"type": "story", "object_id": self.gated.slug}, format="json")
+        save = client.post("/api/bookmarks/", {"story_slug": self.gated.slug}, format="json")
+        comment = client.post(
+            f"/api/comments/?story={self.gated.slug}", {"content": "hi"}, format="json"
+        )
+        self.assertEqual((like.status_code, save.status_code, comment.status_code), (200, 200, 201))
+
+    def test_the_author_can_change_the_audience_after_publishing(self):
+        client = APIClient()
+        client.force_authenticate(self.author)
+        response = client.patch(
+            f"/api/stories/{self.gated.slug}/", {"visibility": "Public"}, format="json"
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.visible(self.stranger), {self.public.slug, self.gated.slug})
+
+
+class StoryPublishedNotificationTests(TestCase):
+    """Followers hear about a story once: when it is first published."""
+
+    def setUp(self):
+        from apps.follows.models import Follow
+
+        self.author = User.objects.create_user(
+            username="writer", email="writer@example.com", password="StrongPass123"
+        )
+        self.fans = [
+            User.objects.create_user(username=f"fan{i}", email=f"fan{i}@example.com", password="StrongPass123")
+            for i in range(3)
+        ]
+        for fan in self.fans:
+            Follow.objects.create(follower=fan, following=self.author)
+
+    def published_notices(self):
+        from apps.notifications.models import Notification
+        return Notification.objects.filter(verb=Notification.VerbChoices.STORY_PUBLISHED)
+
+    def test_publishing_notifies_every_follower_once(self):
+        with self.captureOnCommitCallbacks(execute=True):
+            story = Story.objects.create(
+                author=self.author, title="Out now", content="<p>x</p>",
+                status=Story.StatusChoices.PUBLISHED,
+            )
+        notices = self.published_notices()
+        self.assertEqual(notices.count(), 3)
+        self.assertEqual({n.recipient for n in notices}, set(self.fans))
+        self.assertEqual(notices.first().target, story)
+        self.assertIsNotNone(story.published_at)
+
+    def test_a_draft_notifies_nobody_until_it_is_published(self):
+        with self.captureOnCommitCallbacks(execute=True):
+            story = Story.objects.create(author=self.author, title="Soon", content="<p>x</p>")
+        self.assertEqual(self.published_notices().count(), 0)
+
+        with self.captureOnCommitCallbacks(execute=True):
+            story.status = Story.StatusChoices.PUBLISHED
+            story.save()
+        self.assertEqual(self.published_notices().count(), 3)
+
+    def test_later_edits_and_republishing_stay_quiet(self):
+        with self.captureOnCommitCallbacks(execute=True):
+            story = Story.objects.create(
+                author=self.author, title="Out now", content="<p>x</p>",
+                status=Story.StatusChoices.PUBLISHED,
+            )
+            story.title = "Out now (edited)"
+            story.save()
+            story.status = Story.StatusChoices.ARCHIVED
+            story.save()
+            story.status = Story.StatusChoices.PUBLISHED
+            story.save()
+        self.assertEqual(self.published_notices().count(), 3)
+
+    def test_the_notification_reads_as_a_story_link(self):
+        with self.captureOnCommitCallbacks(execute=True):
+            story = Story.objects.create(
+                author=self.author, title="Out now", content="<p>x</p>",
+                status=Story.StatusChoices.PUBLISHED,
+            )
+        client = APIClient()
+        client.force_authenticate(self.fans[0])
+        response = client.get("/api/notifications/")
+        notice = response.data["results"][0]
+        self.assertEqual(notice["verb"], "story_published")
+        self.assertEqual(notice["target"], {"type": "story", "slug": story.slug, "title": "Out now"})
+        self.assertEqual(notice["actor"]["username"], "writer")

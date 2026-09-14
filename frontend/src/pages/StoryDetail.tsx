@@ -38,6 +38,9 @@ import { PageMeta } from "@/components/PageMeta";
 import { FollowButton } from "@/components/profile/FollowButton";
 import { ReadingProgress } from "@/components/story/ReadingProgress";
 import { StoryContent } from "@/components/story/StoryContent";
+import { StoryGate } from "@/components/story/StoryGate";
+import { readGate } from "@/lib/storyGate";
+import { VisibilityMark } from "@/components/story/VisibilityMark";
 import { CommentComposer, type CommentComposerHandle } from "@/components/story/CommentComposer";
 import { CommentItem } from "@/components/story/CommentItem";
 import { useStory } from "@/hooks/useStory";
@@ -61,7 +64,7 @@ export function StoryDetail() {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const currentUsername = useAuthStore((s) => s.user?.username);
 
-  const { data: story, isLoading, isError } = useStory(slug);
+  const { data: story, isLoading, isError, error } = useStory(slug);
   const like = useLikeStory();
   const bookmark = useBookmarkStory();
   const archive = useArchiveStory();
@@ -137,6 +140,16 @@ export function StoryDetail() {
     );
   }
 
+  const gate = readGate(error);
+  if (gate) {
+    return (
+      <PageContainer width="prose">
+        <PageMeta title={t("story.gate.title")} noIndex />
+        <StoryGate author={gate.author} />
+      </PageContainer>
+    );
+  }
+
   if (isError || !story) {
     return (
       <PageContainer width="prose">
@@ -188,8 +201,9 @@ export function StoryDetail() {
               badgeRing="text-canvas"
             />
           <div className="min-w-0">
-            <p className="truncate text-body-sm font-semibold text-ink">
-              <bdi>{story.full_name}</bdi>
+            <p className="flex items-center gap-1.5 text-body-sm font-semibold text-ink">
+              <bdi className="truncate">{story.full_name}</bdi>
+              <VisibilityMark visibility={story.visibility} size={12} className="p-0.5" />
             </p>
             <p className="text-caption text-ink-muted">
               <time dateTime={story.created_at}>{fullDate(story.created_at)}</time>

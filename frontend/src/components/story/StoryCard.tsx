@@ -17,6 +17,7 @@ import { mediaUrl } from "@/lib/media";
 import { useProfileLink } from "@/lib/profileLink";
 import { useCategoryLabel } from "@/lib/categoryLabel";
 import { FollowButton } from "@/components/profile/FollowButton";
+import { VisibilityMark } from "./VisibilityMark";
 import { useAuthStore } from "@/store/authStore";
 import {
   Avatar,
@@ -91,6 +92,7 @@ export function StoryCard({ story, showStatus }: StoryCardProps) {
             <bdi>{story.full_name}</bdi>
           </span>
         </Link>
+        <VisibilityMark visibility={story.visibility} />
         {!isOwn && (
           <>
             <span aria-hidden="true" className="text-ink-muted">

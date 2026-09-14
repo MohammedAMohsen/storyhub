@@ -29,7 +29,10 @@ class BookmarkAPIView(APIView):
         )
         bookmarks = (
             Bookmark.objects
-            .filter(user=self.request.user, story__status=Story.StatusChoices.PUBLISHED)
+            # A saved story you can no longer read (unfollowed its author,
+            # or it went back to draft) drops out of the list rather than
+            # showing a card that leads nowhere.
+            .filter(user=self.request.user, story__in=Story.objects.visible_to(self.request.user))
             .order_by('-saved_at')
             .prefetch_related(Prefetch("story", queryset=stories))
         )
@@ -48,7 +51,7 @@ class BookmarkAPIView(APIView):
         serializer = BookmarkCreateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         story_slug = serializer.validated_data['story_slug']
-        story = get_object_or_404(Story, slug=story_slug, status=Story.StatusChoices.PUBLISHED)
+        story = get_object_or_404(Story.objects.visible_to(request.user), slug=story_slug)
         bookmark, created = Bookmark.objects.get_or_create(user=request.user, story=story)
         if created:
             saved = True

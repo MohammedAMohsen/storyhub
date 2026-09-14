@@ -490,6 +490,13 @@ paths:
   /api/stories/{slug}/:
     get:
       operationId: api_stories_retrieve
+      description: |-
+        A followers-only story answers 403 with an invitation, not 404.
+
+        The gate is the feature: someone who arrives by link should learn
+        whose followers the story is for and be offered the follow button —
+        so the response names the author. Drafts stay a plain 404; that
+        nothing exists there is exactly what a guessed slug must be told.
       parameters:
       - in: path
         name: slug
@@ -1804,6 +1811,8 @@ components:
           nullable: true
         status:
           $ref: '#/components/schemas/StatusEnum'
+        visibility:
+          $ref: '#/components/schemas/VisibilityEnum'
     PublicProfile:
       type: object
       properties:
@@ -1948,6 +1957,8 @@ components:
           nullable: true
         status:
           $ref: '#/components/schemas/StatusEnum'
+        visibility:
+          $ref: '#/components/schemas/VisibilityEnum'
         created_at:
           type: string
           format: date-time
@@ -2033,6 +2044,8 @@ components:
           nullable: true
         status:
           $ref: '#/components/schemas/StatusEnum'
+        visibility:
+          $ref: '#/components/schemas/VisibilityEnum'
       required:
       - content
       - slug
@@ -2086,6 +2099,7 @@ components:
       - replied
       - new_follower
       - complete_profile
+      - story_published
       type: string
       description: |-
         * `liked_story` - Liked Story
@@ -2094,6 +2108,15 @@ components:
         * `replied` - Replied
         * `new_follower` - New Follower
         * `complete_profile` - Complete Profile
+        * `story_published` - Story Published
+    VisibilityEnum:
+      enum:
+      - Public
+      - Followers
+      type: string
+      description: |-
+        * `Public` - Public
+        * `Followers` - Followers
   securitySchemes:
     jwtAuth:
       type: apiKey

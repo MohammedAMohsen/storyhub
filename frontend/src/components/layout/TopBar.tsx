@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   Bell,
   Check,
+  HelpCircle,
   Languages,
   LogIn,
   LogOut,
@@ -206,12 +207,27 @@ export function TopBar() {
               ))}
             </MenuSub>
 
+            {/* The rail carries Help from `md` up; below that there is no rail,
+                and this menu is the only place it fits — in both states. Same
+                breakpoint as the rail, so exactly one of the two shows it. */}
+            <MenuItem onSelect={() => navigate("/help")} className="md:hidden">
+              <HelpCircle size={16} aria-hidden="true" />
+              {t("nav.help")}
+            </MenuItem>
+
             <MenuSeparator />
 
             {isAuthenticated ? (
               <MenuItem
                 danger
-                onSelect={() => void fullLogout().then(() => navigate(feedPath(false)))}
+                onSelect={() => {
+                  // Leave first, sign out second. Clearing the session while
+                  // still on a member's page made the root turn into the
+                  // landing page (or the guard bounce through /login) for a
+                  // frame before the feed appeared.
+                  navigate(feedPath(false), { replace: true });
+                  void fullLogout();
+                }}
               >
                 <LogOut size={16} aria-hidden="true" />
                 {t("nav.logout")}

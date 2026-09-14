@@ -1,3 +1,5 @@
+export type StoryVisibility = "Public" | "Followers";
+
 export interface Story {
   slug: string;
   username: string;
@@ -12,6 +14,8 @@ export interface Story {
   tags: string[];
   cover: string | null;
   status: "Draft" | "Published" | "Archived";
+  /** Who may read it once published: everyone, or the author's followers. */
+  visibility: StoryVisibility;
   created_at: string;
   updated_at: string;
   comments_count: number;
@@ -57,7 +61,8 @@ export interface Notification {
     | "commented"
     | "replied"
     | "new_follower"
-    | "complete_profile";
+    | "complete_profile"
+    | "story_published";
   target:
     | { type: "story"; slug: string; title?: string }
     | { type: "comment"; id: number; content?: string; story_slug?: string; parent?: string | null }

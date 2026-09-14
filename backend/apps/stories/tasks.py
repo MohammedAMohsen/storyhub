@@ -16,7 +16,11 @@ would pull pictures out from under a story still being written.
 from datetime import timedelta
 
 from celery import shared_task
+from django.contrib.contenttypes.models import ContentType
 from django.utils import timezone
+
+from apps.follows.models import Follow
+from apps.notifications.models import Notification
 
 from .models import Story, StoryImage
 
@@ -44,3 +48,37 @@ def delete_orphaned_story_images():
         image.delete()
         removed += 1
     return removed
+
+
+@shared_task
+def notify_followers_of_story(story_id):
+    """Tell everyone who follows the author that a story is out.
+
+    Fired from Story.save() the first time a story is published — after
+    commit, so the row is there when the worker looks. One INSERT for all the
+    followers rather than one per follower; a writer with a large following
+    would otherwise hold a worker for seconds. Public and followers-only
+    stories both qualify: a follower can read either.
+    """
+    story = (
+        Story.objects.filter(pk=story_id, status=Story.StatusChoices.PUBLISHED)
+        .select_related("author")
+        .first()
+    )
+    if story is None:
+        return 0
+    followers = Follow.objects.filter(following=story.author).values_list("follower_id", flat=True)
+    story_type = ContentType.objects.get_for_model(Story)
+    notifications = [
+        Notification(
+            recipient_id=follower_id,
+            actor=story.author,
+            verb=Notification.VerbChoices.STORY_PUBLISHED,
+            content_type=story_type,
+            object_id=str(story.pk),
+        )
+        for follower_id in followers
+    ]
+    Notification.objects.bulk_create(notifications, batch_size=500)
+    return len(notifications)
+

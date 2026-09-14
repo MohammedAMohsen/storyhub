@@ -12,9 +12,12 @@ class UserAdmin(admin.ModelAdmin):
         "author",
         "slug",
         "status",
+        "visibility",
+        "published_at",
         "created_at",
         'updated_at',
     )
+    list_filter = ("status", "visibility")
     search_fields = (
         "title",
         "auther__username",

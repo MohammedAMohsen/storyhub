@@ -1,10 +1,11 @@
-from rest_framework import generics, viewsets
+from rest_framework import generics, status as http_status, viewsets
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from django_filters.rest_framework import DjangoFilterBackend
-from django.db.models import Q, Count, Exists, OuterRef, Value, BooleanField
+from django.db.models import Count, Exists, OuterRef, Value, BooleanField
+from django.http import Http404
 from rest_framework import filters
 from django.core.cache import cache
 from apps.bookmarks.models import Bookmark
@@ -82,14 +83,52 @@ class StoryViewSet(viewsets.ModelViewSet):
                 is_following = is_following,
             )
         )
-        condition=Q()
+        # Who may read what is one rule, kept on the queryset (visible_to);
+        # the feeds show published stories the reader is allowed to see, and a
+        # direct link additionally lets an author at their own drafts.
+        user = self.request.user
         if self.action == 'list':
-            return queryset.filter(status=Story.StatusChoices.PUBLISHED)
+            return queryset.visible_to(user)
         if self.action == 'retrieve':
-            condition = Q(status=Story.StatusChoices.PUBLISHED) 
-            if self.request.user.is_authenticated:
-                condition |= Q(author=self.request.user)
-        return queryset.filter(condition)
+            return queryset.visible_to(user, with_own_unpublished=True)
+        return queryset
+
+    def retrieve(self, request, *args, **kwargs):
+        """A followers-only story answers 403 with an invitation, not 404.
+
+        The gate is the feature: someone who arrives by link should learn
+        whose followers the story is for and be offered the follow button —
+        so the response names the author. Drafts stay a plain 404; that
+        nothing exists there is exactly what a guessed slug must be told.
+        """
+        try:
+            return super().retrieve(request, *args, **kwargs)
+        except Http404:
+            gated = (
+                Story.objects.filter(
+                    slug=kwargs.get(self.lookup_url_kwarg),
+                    status=Story.StatusChoices.PUBLISHED,
+                    visibility=Story.VisibilityChoices.FOLLOWERS,
+                )
+                .select_related('author__profile')
+                .first()
+            )
+            if gated is None:
+                raise
+            author = gated.author
+            avatar = author.profile.avatar
+            return Response(
+                {
+                    'detail': 'followers_only',
+                    'author': {
+                        'username': author.username,
+                        'full_name': author.get_full_name(),
+                        'avatar': request.build_absolute_uri(avatar.url) if avatar else None,
+                        'is_verified': author.profile.is_identity_verified,
+                    },
+                },
+                status=http_status.HTTP_403_FORBIDDEN,
+            )
 
     def serialize_queryset(self, queryset):
         queryset = self.filter_queryset(queryset)
@@ -110,17 +149,28 @@ class StoryViewSet(viewsets.ModelViewSet):
 
     @action(detail=False, methods=['GET'], url_path="liked")
     def liked_stories(self, request):
-        queryset = self.get_queryset().filter(likes__user=request.user).order_by('-likes__created_at')
+        queryset = (
+            self.get_queryset()
+            .visible_to(request.user)
+            .filter(likes__user=request.user)
+            .order_by('-likes__created_at')
+        )
         return self.serialize_queryset(queryset)
 
     @action(detail=False, methods=['GET'], url_path=r'author/(?P<username>[a-zA-Z0-9_.-]+)')
     def author_stories(self, request, username=None):
-        queryset = self.get_queryset().filter(author__username=username,status=Story.StatusChoices.PUBLISHED)
+        # A writer's page shows their followers-only stories to their followers
+        # and to nobody else — visible_to already knows the difference.
+        queryset = self.get_queryset().visible_to(request.user).filter(author__username=username)
         return self.serialize_queryset(queryset)
 
     @action(detail=False, methods=['GET'], url_path='following')
     def following_stories(self, request):
-        queryset = self.get_queryset().filter(author__follower_relationships__follower=request.user,status=Story.StatusChoices.PUBLISHED)
+        queryset = (
+            self.get_queryset()
+            .visible_to(request.user)
+            .filter(author__follower_relationships__follower=request.user)
+        )
         return self.serialize_queryset(queryset)
 
 

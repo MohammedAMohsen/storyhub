@@ -232,8 +232,8 @@ MEDIA_ROOT = Path(os.getenv('MEDIA_ROOT', BASE_DIR / "media"))
 
 # SMTP Contfiguration
 EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
-EMAIL_HOST = 'smtp.gmail.com'
-EMAIL_PORT = 587
+EMAIL_HOST = os.getenv('EMAIL_HOST')
+EMAIL_PORT = int(os.getenv('EMAIL_PORT', 587))
 EMAIL_USE_TLS = True
 EMAIL_HOST_USER = os.getenv('EMAIL_USER')
 EMAIL_HOST_PASSWORD = os.getenv('EMAIL_PASS')
@@ -362,6 +362,10 @@ if TESTING:
     # minutes hashing throwaway passwords. Only the speed changes — every test
     # still exercises the real authentication path.
     PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
+    # Tasks run inline, in the test's own process: no broker to reach, and
+    # what a task did can be asserted right after the call that queued it.
+    CELERY_TASK_ALWAYS_EAGER = True
+    CELERY_TASK_EAGER_PROPAGATES = True
 
 
 # tell celery about Redis - same URL as CACHES setting

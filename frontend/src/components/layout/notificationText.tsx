@@ -9,6 +9,7 @@ const VERB_KEYS: Record<Notification["verb"], string> = {
   replied: "notifications.replied",
   new_follower: "notifications.newFollower",
   complete_profile: "notifications.completeProfile",
+  story_published: "notifications.storyPublished",
 };
 
 /** One definition, used by both the header popover and the full panel. */

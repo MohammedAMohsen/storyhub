@@ -41,7 +41,7 @@ class StoryWriteSerializer(serializers.ModelSerializer):
     cover = serializers.ImageField(required=False, allow_null=True)
     class Meta:
         model = Story
-        fields = ('slug', 'title', 'content', 'category', 'tags', 'cover', 'status')
+        fields = ('slug', 'title', 'content', 'category', 'tags', 'cover', 'status', 'visibility')
         read_only_fields = ('slug',)
 
     def validate_cover(self, value):
@@ -99,7 +99,7 @@ class StorySerializer(serializers.ModelSerializer):
         fields = (
             'username', 'full_name', 'avatar', 'is_verified', 'slug',
             'title', 'content', 'category', 'category_slug', 'tags',
-            'cover','status', 'created_at', 'updated_at',
+            'cover','status', 'visibility', 'created_at', 'updated_at',
             'comments_count', 'likes_count', 'is_liked',
             'is_saved', 'is_following'
         )

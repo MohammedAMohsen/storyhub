@@ -9,6 +9,7 @@ import { api } from "@/lib/api";
 import { plainText, readTimeMinutes } from "@/lib/format";
 import { resolveStoryMedia } from "@/lib/storyHtml";
 import { Button, Field, Input, Select, Skeleton, TagsInput } from "@/components/ui";
+import { AudienceToggle } from "@/components/editor/AudienceToggle";
 import { RichTextEditor } from "@/components/editor/RichTextEditor";
 import { PageContainer } from "@/components/PageContainer";
 import { PageMeta } from "@/components/PageMeta";
@@ -16,7 +17,7 @@ import { FormError } from "@/components/auth/FormError";
 import { ImageField } from "@/components/settings/ImageField";
 import { useCategories } from "@/hooks/useCategories";
 import { useStory } from "@/hooks/useStory";
-import type { Category, Story } from "@/types";
+import type { Category, Story, StoryVisibility } from "@/types";
 
 // The API caps a title at 100 characters; the field says so rather than
 // silently refusing the next keystroke.
@@ -39,6 +40,7 @@ const AUTOSAVE_DELAY_MS = 800;
 interface LocalDraft {
   title: string;
   content: string;
+  visibility?: StoryVisibility;
 }
 
 /** Reads the unsaved draft this browser is holding, if it still parses. */
@@ -116,6 +118,9 @@ function StoryForm({
     return match ? String(match.id) : NO_CATEGORY;
   });
   const [tags, setTags] = useState<string[]>(existing?.tags ?? []);
+  const [visibility, setVisibility] = useState<StoryVisibility>(
+    existing?.visibility ?? restored?.visibility ?? "Public"
+  );
   const [coverFile, setCoverFile] = useState<File | null>(null);
   const [coverCleared, setCoverCleared] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -133,11 +138,11 @@ function StoryForm({
     if (isEditing) return;
     const id = window.setTimeout(() => {
       if (title || content) {
-        localStorage.setItem(AUTOSAVE_KEY, JSON.stringify({ title, content }));
+        localStorage.setItem(AUTOSAVE_KEY, JSON.stringify({ title, content, visibility }));
       }
     }, AUTOSAVE_DELAY_MS);
     return () => window.clearTimeout(id);
-  }, [isEditing, title, content]);
+  }, [isEditing, title, content, visibility]);
 
   const wordCount = useMemo(
     () => bodyText.trim().split(/\s+/).filter(Boolean).length,
@@ -168,6 +173,7 @@ function StoryForm({
         form.append("title", title.trim());
         form.append("content", content);
         form.append("status", status);
+        form.append("visibility", visibility);
         if (categoryId !== NO_CATEGORY) form.append("category", categoryId);
         form.append("cover", coverFile);
 
@@ -184,6 +190,7 @@ function StoryForm({
           title: title.trim(),
           content,
           status,
+          visibility,
           category: categoryId !== NO_CATEGORY ? Number(categoryId) : null,
           tags,
         };
@@ -321,7 +328,11 @@ function StoryForm({
           )}
         </Field>
 
+        {/* The publish bar: who it is for, how long it is, and the two ways
+            out. The audience switch leads the row on purpose — it is the one
+            choice here that changes who can ever see the story. */}
         <div className="flex flex-wrap items-center gap-3 border-t border-border pt-5">
+          <AudienceToggle value={visibility} onChange={setVisibility} />
           <p className="text-caption text-ink-muted">
             {t("editor.wordCount", { count: wordCount })}
             {" · "}
@@ -346,6 +357,9 @@ function StoryForm({
             </Button>
           </div>
         </div>
+        {visibility === "Followers" && (
+          <p className="-mt-3 text-caption text-ink-muted">{t("editor.audience.followersHint")}</p>
+        )}
       </div>
     </PageContainer>
   );

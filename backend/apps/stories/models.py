@@ -1,6 +1,8 @@
 from django.conf import settings
 from django.contrib.contenttypes.fields import GenericRelation
 from django.db import IntegrityError, models, transaction
+from django.db.models import Exists, OuterRef, Q
+from django.utils import timezone
 from django.utils.crypto import get_random_string
 from django.utils.text import slugify
 from apps.likes.models import Like
@@ -103,12 +105,53 @@ class StoryImage(models.Model):
         return self.image.name
 
 
+class StoryQuerySet(models.QuerySet):
+    """The one place that knows who may read a story.
+
+    Every read path — the feeds, a writer's page, a direct link, and every
+    like, comment and bookmark — used to carry its own copy of "published, or
+    mine". Visibility adds a third clause, and seven copies of a three-clause
+    rule is how a comment ends up allowed on a story its author cannot see.
+    So the rule lives here, once, and the views ask for it.
+    """
+
+    def visible_to(self, user, *, with_own_unpublished=False):
+        """Published stories `user` may read.
+
+        Public ones for everyone; followers-only ones for the author and for
+        the people who follow the author. `with_own_unpublished` adds the
+        user's own drafts and archived stories — the direct link, the like
+        button and the comment thread let an author at their own work in any
+        state, the feeds never do.
+        """
+        published = Q(status=Story.StatusChoices.PUBLISHED)
+        public = Q(visibility=Story.VisibilityChoices.PUBLIC)
+        if user is None or not user.is_authenticated:
+            return self.filter(published & public)
+
+        # Imported here: follows imports nothing from stories, but keeping the
+        # dependency one-way at module level costs nothing.
+        from apps.follows.models import Follow
+
+        follows_author = Exists(
+            Follow.objects.filter(follower=user, following=OuterRef("author_id"))
+        )
+        allowed = published & (public | Q(author=user) | Q(follows_author))
+        if with_own_unpublished:
+            allowed |= Q(author=user)
+        return self.filter(allowed)
+
+
 class Story(models.Model):
     class StatusChoices(models.TextChoices):
         DRAFT = 'Draft'
         PUBLISHED = 'Published'
         ARCHIVED = 'Archived'
-    
+
+    class VisibilityChoices(models.TextChoices):
+        PUBLIC = 'Public'
+        FOLLOWERS = 'Followers'
+
     author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='stories')
     title = models.CharField(max_length=100, blank=False)
     content = models.TextField(blank=False)
@@ -116,10 +159,22 @@ class Story(models.Model):
     category = models.ForeignKey(Category, related_name='stories', blank=True, null=True, on_delete=models.SET_NULL)
     tags = models.ManyToManyField(Tag, related_name='stories', blank=True)
     status = models.CharField(max_length=10, choices=StatusChoices.choices, default=StatusChoices.DRAFT)
+    # Who may read it once published: everyone, or only the author's followers.
+    # The audience is the writer's to change at any time, before or after
+    # publishing; StoryQuerySet.visible_to() is where it takes effect.
+    visibility = models.CharField(
+        max_length=10, choices=VisibilityChoices.choices, default=VisibilityChoices.PUBLIC
+    )
     cover = models.ImageField(upload_to='story/cover/', blank=True)
     likes = GenericRelation(Like, related_query_name='story')
+    # Set the first time the story is published and never again, so that
+    # "tell the followers" fires once — not on every later edit, and not again
+    # when an archived story comes back.
+    published_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    objects = StoryQuerySet.as_manager()
 
     class Meta:
         ordering = ["-created_at"]
@@ -127,11 +182,28 @@ class Story(models.Model):
         verbose_name_plural = "Stories"
 
     def save(self, *args, **kwargs):
+        first_publish = (
+            self.status == self.StatusChoices.PUBLISHED and self.published_at is None
+        )
+        if first_publish:
+            self.published_at = timezone.now()
+            update_fields = kwargs.get("update_fields")
+            if update_fields is not None:
+                kwargs["update_fields"] = {*update_fields, "published_at"}
+
         # The slug is allocated once and never follows a retitling: a published
         # URL that changes under its readers is a broken URL.
         if self.slug:
-            return super().save(*args, **kwargs)
-        return save_with_unique_slug(self, self.title, *args, **kwargs)
+            super().save(*args, **kwargs)
+        else:
+            save_with_unique_slug(self, self.title, *args, **kwargs)
+
+        if first_publish:
+            from .tasks import notify_followers_of_story
+
+            # After commit, or a worker could look the story up before the
+            # row is visible to it.
+            transaction.on_commit(lambda: notify_followers_of_story.delay(self.pk))
 
     def __str__(self):
         return self.title

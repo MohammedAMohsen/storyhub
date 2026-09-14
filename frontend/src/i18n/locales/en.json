@@ -80,7 +80,17 @@
     "archivedToast": "Story archived",
     "deletedToast": "Story deleted",
     "moreActions": "Story actions",
-    "byAuthor": "by {{name}}"
+    "byAuthor": "by {{name}}",
+    "visibility": {
+      "public": "Public",
+      "followers": "Followers only"
+    },
+    "gate": {
+      "title": "This story is for followers",
+      "body": "{{name}} shares it with the people who follow them. Follow to read it.",
+      "bodyVisitor": "{{name}} shares it with the people who follow them. Sign in and follow to read it.",
+      "following": "You are following now — opening the story…"
+    }
   },
   "feed": {
     "forYou": "For you",
@@ -144,7 +154,13 @@
     "linkInvalid": "Enter a web address starting with http:// or https://",
     "removeLink": "Remove link",
     "imageFailed": "The image could not be uploaded.",
-    "tagsHint": "Up to {{max}}. The first {{shown}} appear on the story card."
+    "tagsHint": "Up to {{max}}. The first {{shown}} appear on the story card.",
+    "audience": {
+      "label": "Who can read this",
+      "everyone": "Everyone",
+      "followers": "Followers only",
+      "followersHint": "Only people who follow you will see this story — not the public feed, Explore or search."
+    }
   },
   "comments": {
     "placeholder": "What are your thoughts?",
@@ -187,7 +203,8 @@
     "commented": "commented on your story",
     "replied": "replied to your comment",
     "newFollower": "started following you",
-    "completeProfile": "Finish setting up your profile"
+    "completeProfile": "Finish setting up your profile",
+    "storyPublished": "published a new story"
   },
   "empty": {
     "noStories": "No stories yet",
@@ -427,6 +444,10 @@
           {
             "q": "What is the difference between archiving and deleting?",
             "a": "Archiving hides a story from your feed and from readers while keeping it on your account. Deleting removes it permanently and cannot be undone."
+          },
+          {
+            "q": "Who can read my story?",
+            "a": "You choose when you publish: everyone, or only the people who follow you. A followers-only story does not appear in the public feed, in Explore or in search; it shows up in the feeds of your followers, and its link asks anyone else to follow you first. You can change this at any time from the editor, before or after publishing."
           }
         ]
       },
@@ -457,6 +478,10 @@
           {
             "q": "How do I find stories on a subject?",
             "a": "Search from the top bar, browse Explore by category and tag, or click any category or tag chip on a story card to filter the feed by it."
+          },
+          {
+            "q": "A story says it is for followers only. What now?",
+            "a": "The writer chose to share it with the people who follow them. Follow the writer and the story opens (if you are signed out, create an account first). Liking, saving and commenting follow the same rule: only readers who can see a story can interact with it."
           }
         ]
       },
