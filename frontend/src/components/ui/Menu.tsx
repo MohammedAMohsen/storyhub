@@ -1,6 +1,6 @@
-import { useState, useSyncExternalStore } from "react";
+import { createContext, useContext, useState, useSyncExternalStore } from "react";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/cn";
 
 /** Below this width a side panel has nowhere to open. */
@@ -42,6 +42,36 @@ const panel =
 const item =
   "flex cursor-pointer select-none items-center gap-2.5 rounded-md px-3 py-2 text-body-sm outline-none transition-colors duration-150 data-[disabled]:pointer-events-none data-[disabled]:opacity-40";
 
+/**
+ * On a phone a sub-menu cannot open beside the menu, so it opens *inside*
+ * it: the content is replaced by the sub-menu's page, with a back row at the
+ * top — the way a phone's settings drill down. `push` shows a page, `pop`
+ * returns. The state lives in the content, which Radix unmounts on close,
+ * so a reopened menu always starts at the top level.
+ */
+const DrillContext = createContext<{
+  push: (page: React.ReactNode) => void;
+  pop: () => void;
+} | null>(null);
+
+/** Lives inside the Radix content, which is unmounted on close — so the
+ *  page state cannot outlive the menu: reopening always starts at the top. */
+function DrillFrame({ children }: { children: React.ReactNode }) {
+  const [page, setPage] = useState<React.ReactNode>(null);
+  const drill = { push: setPage, pop: () => setPage(null) };
+  return (
+    <DrillContext.Provider value={drill}>
+      {page ? (
+        <div key="page" className="animate-fade-in">
+          {page}
+        </div>
+      ) : (
+        children
+      )}
+    </DrillContext.Provider>
+  );
+}
+
 export function MenuContent({
   children,
   className,
@@ -65,7 +95,7 @@ export function MenuContent({
         }}
         className={cn(panel, "overflow-y-auto", className)}
       >
-        {children}
+        <DrillFrame>{children}</DrillFrame>
       </DropdownMenu.Content>
     </DropdownMenu.Portal>
   );
@@ -101,17 +131,10 @@ export function MenuItem({
   );
 }
 
-/**
- * A nested panel — used so theme and language stay one click away without
- * spilling every option into the top level of the account menu.
- *
- * On a narrow screen there is no side for the panel to open on: Radix flips
- * it to whichever side has more room, and on a phone neither has enough, so
- * the options ran off the edge in both text directions. Below `sm` the row
- * stays a row — same icon, same label — and tapping it unfolds the options
- * *beneath it, inside the menu*, the way a phone menu expands. The menu is
- * kept open by preventing the select; it closes when an option is chosen.
- */
+/** A nested panel — used so theme and language stay one click away without
+ *  spilling every option into the top level of the account menu. Wide screens
+ *  only: on a phone a side panel has nowhere to open, so `MenuChoice` draws
+ *  the options inside the row instead. */
 export function MenuSub({
   trigger,
   children,
@@ -119,38 +142,6 @@ export function MenuSub({
   trigger: React.ReactNode;
   children: React.ReactNode;
 }) {
-  const narrow = useNarrowScreen();
-  const [unfolded, setUnfolded] = useState(false);
-
-  if (narrow) {
-    return (
-      <>
-        <DropdownMenu.Item
-          aria-expanded={unfolded}
-          onSelect={(event) => {
-            event.preventDefault();
-            setUnfolded((open) => !open);
-          }}
-          className={cn(
-            item,
-            "text-ink-secondary data-[highlighted]:bg-surface-subtle data-[highlighted]:text-ink",
-            unfolded && "text-ink"
-          )}
-        >
-          {trigger}
-          {unfolded ? (
-            <ChevronDown size={15} aria-hidden="true" className="ms-auto" />
-          ) : (
-            <ChevronRight size={15} aria-hidden="true" className="ms-auto rtl:rotate-180" />
-          )}
-        </DropdownMenu.Item>
-        {unfolded && (
-          <div className="mb-1 ms-4 border-s border-border ps-1">{children}</div>
-        )}
-      </>
-    );
-  }
-
   return (
     <DropdownMenu.Sub>
       <DropdownMenu.SubTrigger
@@ -174,6 +165,90 @@ export function MenuSub({
       </DropdownMenu.Portal>
     </DropdownMenu.Sub>
   );
+}
+
+export interface MenuChoiceOption<T extends string> {
+  value: T;
+  /** The full name, shown in the side panel on wide screens. */
+  label: string;
+  icon?: LucideIcon;
+}
+
+/**
+ * One setting with a few values — the theme, the language.
+ *
+ * Wide screens: a side panel listing the values with the current one ticked.
+ * Phones: the same row and the same list, but the list opens as a page
+ * inside the menu (see `DrillContext`), with a back row above it, because a
+ * side panel has nowhere to open on a narrow screen.
+ */
+export function MenuChoice<T extends string>({
+  label,
+  value,
+  onChange,
+  options,
+}: {
+  label: React.ReactNode;
+  value: T;
+  onChange: (value: T) => void;
+  options: MenuChoiceOption<T>[];
+}) {
+  const narrow = useNarrowScreen();
+  const drill = useContext(DrillContext);
+
+  const list = (
+    <DropdownMenu.RadioGroup value={value} onValueChange={(next) => onChange(next as T)}>
+      {options.map(({ value: option, label: name, icon: Icon }) => (
+        <DropdownMenu.RadioItem
+          key={option}
+          value={option}
+          className={cn(
+            item,
+            "text-ink-secondary data-[highlighted]:bg-surface-subtle data-[highlighted]:text-ink"
+          )}
+        >
+          {Icon && <Icon size={16} aria-hidden="true" />}
+          <span className="flex-1 text-start">{name}</span>
+          <DropdownMenu.ItemIndicator>
+            <Check size={15} aria-hidden="true" className="text-accent" />
+          </DropdownMenu.ItemIndicator>
+        </DropdownMenu.RadioItem>
+      ))}
+    </DropdownMenu.RadioGroup>
+  );
+
+  if (narrow && drill) {
+    const page = (
+      <>
+        <DropdownMenu.Item
+          onSelect={(event) => {
+            event.preventDefault();
+            drill.pop();
+          }}
+          className={cn(item, "font-semibold text-ink data-[highlighted]:bg-surface-subtle")}
+        >
+          <ChevronLeft size={16} aria-hidden="true" className="rtl:rotate-180" />
+          {label}
+        </DropdownMenu.Item>
+        <DropdownMenu.Separator className="my-1 h-px bg-border" />
+        {list}
+      </>
+    );
+    return (
+      <DropdownMenu.Item
+        onSelect={(event) => {
+          event.preventDefault();
+          drill.push(page);
+        }}
+        className={cn(item, "text-ink-secondary data-[highlighted]:bg-surface-subtle data-[highlighted]:text-ink")}
+      >
+        {label}
+        <ChevronRight size={15} aria-hidden="true" className="ms-auto rtl:rotate-180" />
+      </DropdownMenu.Item>
+    );
+  }
+
+  return <MenuSub trigger={label}>{list}</MenuSub>;
 }
 
 export function MenuSeparator() {

@@ -2,7 +2,6 @@ import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   Bell,
-  Check,
   HelpCircle,
   Languages,
   LogIn,
@@ -24,7 +23,7 @@ import {
   MenuContent,
   MenuItem,
   MenuSeparator,
-  MenuSub,
+  MenuChoice,
   MenuTrigger,
 } from "@/components/ui";
 import { LogoMark } from "@/components/ui/Logo";
@@ -166,8 +165,8 @@ export function TopBar() {
               </>
             )}
 
-            <MenuSub
-              trigger={
+            <MenuChoice
+              label={
                 <>
                   {activeTheme ? (
                     <activeTheme.icon size={16} aria-hidden="true" />
@@ -177,35 +176,29 @@ export function TopBar() {
                   {t("common.theme")}
                 </>
               }
-            >
-              {THEME_OPTIONS.map(({ mode, icon: Icon, labelKey }) => (
-                <MenuItem key={mode} onSelect={() => setThemeMode(mode)}>
-                  <Icon size={16} aria-hidden="true" />
-                  <span className="flex-1 text-start">{t(labelKey)}</span>
-                  {themeMode === mode && (
-                    <Check size={15} aria-hidden="true" className="text-accent" />
-                  )}
-                </MenuItem>
-              ))}
-            </MenuSub>
+              value={themeMode}
+              onChange={setThemeMode}
+              options={THEME_OPTIONS.map(({ mode, icon, labelKey }) => ({
+                value: mode,
+                label: t(labelKey),
+                icon,
+              }))}
+            />
 
-            <MenuSub
-              trigger={
+            <MenuChoice
+              label={
                 <>
                   <Languages size={16} aria-hidden="true" />
                   {t("common.language")}
                 </>
               }
-            >
-              {SUPPORTED_LANGUAGES.map((language) => (
-                <MenuItem key={language} onSelect={() => void i18n.changeLanguage(language)}>
-                  <span className="flex-1 text-start">{LANGUAGE_LABELS[language]}</span>
-                  {activeLanguage === language && (
-                    <Check size={15} aria-hidden="true" className="text-accent" />
-                  )}
-                </MenuItem>
-              ))}
-            </MenuSub>
+              value={activeLanguage}
+              onChange={(language: string) => void i18n.changeLanguage(language)}
+              options={SUPPORTED_LANGUAGES.map((language) => ({
+                value: language,
+                label: LANGUAGE_LABELS[language],
+              }))}
+            />
 
             {/* The rail carries Help from `md` up; below that there is no rail,
                 and this menu is the only place it fits — in both states. Same

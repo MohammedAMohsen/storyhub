@@ -15,6 +15,7 @@ export { ZoomableImage } from "./ZoomableImage";
 export { TagsInput } from "./TagsInput";
 export {
   Menu,
+  MenuChoice,
   MenuContent,
   MenuItem,
   MenuLabel,
