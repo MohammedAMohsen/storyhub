@@ -7,6 +7,10 @@
 
 **A quiet place to write stories and read them.**
 
+<a href="https://storyhubapp.com"><img alt="Open StoryHub — storyhubapp.com" src="https://img.shields.io/badge/Open%20StoryHub-storyhubapp.com-0e6b70?style=for-the-badge&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHJlY3QgeD0iMiIgeT0iNCIgd2lkdGg9IjI4IiBoZWlnaHQ9IjYiIHJ4PSIzIiBmaWxsPSIjZmZmIi8+PHJlY3QgeD0iMiIgeT0iMTQiIHdpZHRoPSIyMCIgaGVpZ2h0PSI2IiByeD0iMyIgZmlsbD0iI2ZmZiIvPjxyZWN0IHg9IjIiIHk9IjI0IiB3aWR0aD0iMTIiIGhlaWdodD0iNiIgcng9IjMiIGZpbGw9IiNmZmYiIGZpbGwtb3BhY2l0eT0iLjU1Ii8+PC9zdmc+&logoColor=white"></a>
+
+<sub>Live since 14 September 2026 · English and Arabic · reading is open to everyone</sub>
+
 ![Version](https://img.shields.io/badge/version-2.0-0e6b70?style=flat)
 [![Django](https://img.shields.io/badge/Django-6.0-092E20?style=flat&logo=django&logoColor=white)](https://www.djangoproject.com/)
 [![DRF](https://img.shields.io/badge/Django%20REST%20Framework-3.17-red?style=flat)](https://www.django-rest-framework.org/)
@@ -20,8 +24,6 @@
 [![TanStack Query](https://img.shields.io/badge/TanStack%20Query-v5-FF4154?style=flat&logo=reactquery&logoColor=white)](https://tanstack.com/query)
 [![Tiptap](https://img.shields.io/badge/Tiptap-3-000000?style=flat)](https://tiptap.dev/)
 [![i18next](https://img.shields.io/badge/i18next-EN%20%2F%20AR-26A69A?style=flat)](https://www.i18next.com/)
-
-[Report a bug](https://github.com/MohammedAMohsen/story-hub/issues) &nbsp;·&nbsp; [Request a feature](https://github.com/MohammedAMohsen/story-hub/issues)
 
 </div>
 
