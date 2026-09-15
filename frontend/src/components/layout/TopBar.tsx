@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
   Bell,
   HelpCircle,
@@ -53,6 +53,8 @@ export function TopBar() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { isAuthenticated, user } = useAuthStore();
+  const { pathname } = useLocation();
+  const writing = pathname === "/write" || pathname.startsWith("/write/");
   const setNotifications = useUIStore((s) => s.setNotifications);
   const themeMode = useThemeStore((s) => s.mode);
   const setThemeMode = useThemeStore((s) => s.setMode);
@@ -107,6 +109,19 @@ export function TopBar() {
           />
           {t("nav.write")}
         </Link>
+
+        {/* The same action on a phone: an icon where the label would not
+            fit, in the same spot. Hidden while already writing — there it
+            would only point at the page you are on. */}
+        {!writing && (
+          <Link
+            to={isAuthenticated ? "/write" : "/login"}
+            aria-label={t("nav.write")}
+            className="flex size-9 items-center justify-center rounded-full text-ink-secondary transition-colors duration-150 hover:bg-surface-subtle hover:text-ink active:scale-[0.97] sm:hidden"
+          >
+            <PenLine size={20} aria-hidden="true" />
+          </Link>
+        )}
 
         {isAuthenticated && (
           <div className="relative">

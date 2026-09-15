@@ -411,43 +411,43 @@
         "items": [
           {
             "q": "What formatting does the editor support?",
-            "a": "Bold, italic, strikethrough and inline code; two heading levels; quotes; bulleted and numbered lists; links; images; and a divider. Undo and redo are in the toolbar, and the usual keyboard shortcuts work."
+            "a": "Bold, italic, strikethrough and inline code. Two heading sizes, quotes, bullet and numbered lists, links, images, and a divider. Undo and redo are in the toolbar, and the usual keyboard shortcuts work too."
           },
           {
             "q": "Can I put images inside a story, not just a cover?",
-            "a": "Yes. Use the image button in the editor toolbar. Each image can be up to 10 MB as a JPG, PNG or WEBP, and it uploads as soon as you pick it so you see it in place while you write."
+            "a": "Yes. Click the image button in the toolbar. JPG, PNG or WEBP, up to 10 MB each. The image uploads right away, so you'll see it in place while you're still writing."
           },
           {
             "q": "What happens to formatting the editor cannot produce?",
-            "a": "It is removed when the story is saved. Only the tags the toolbar can create are stored, which is what keeps every story safe to display — so pasting styled text from another app will keep the words and drop anything unusual."
+            "a": "It gets stripped when you save. We only keep the formatting the toolbar can make, so if you paste styled text from somewhere else, the words stay and the odd styling goes."
           },
           {
             "q": "Does StoryHub save my draft automatically?",
-            "a": "Your work is kept in this browser as you type, so a refresh will not lose it. To keep a draft on your account, choose Save as draft — you will find it again under My stories."
+            "a": "Your text is saved in your browser as you type, so refreshing the page won't lose it. If you want the draft on your account, click Save as draft. You'll find it under My stories."
           },
           {
             "q": "How many tags can I add?",
-            "a": "Up to ten per story, each under 30 characters. Tags are shared across the whole site, so a short, ordinary word helps readers find you more than an invented one."
+            "a": "Up to ten per story, 30 characters each. Tags are shared by everyone on the site, so a plain, common word will get you found more than something made up."
           },
           {
             "q": "Is a cover image required?",
-            "a": "No, it is optional. If you add one, keep it under 10 MB as a JPG, PNG or WEBP."
+            "a": "No, it's optional. If you add one, keep it under 10 MB (JPG, PNG or WEBP)."
           },
           {
             "q": "Can I write in Arabic?",
-            "a": "Yes. The editor follows the direction of what you type, so an Arabic story lays itself out right-to-left without you choosing anything. You can switch the interface language from the account menu in the top bar."
+            "a": "Yes. The editor follows the direction of what you type, so an Arabic story flows right to left on its own. You can also switch the site's language from the account menu at the top."
           },
           {
             "q": "Can I publish fiction or poetry?",
-            "a": "StoryHub is for true stories: things that happened to you, what you learned from them, and what you think. Invented stories and poetry are outside what the site is for, at least for now."
+            "a": "StoryHub is for true stories: things that actually happened to you, what you learned, what you think. Fiction and poetry aren't what the site is for, at least for now."
           },
           {
             "q": "What is the difference between archiving and deleting?",
-            "a": "Archiving hides a story from your feed and from readers while keeping it on your account. Deleting removes it permanently and cannot be undone."
+            "a": "Archiving hides the story from readers and from your feed but keeps it in your account, so you can bring it back later. Deleting removes it for good."
           },
           {
             "q": "Who can read my story?",
-            "a": "You choose when you publish: everyone, or only the people who follow you. A followers-only story does not appear in the public feed, in Explore or in search; it shows up in the feeds of your followers, and its link asks anyone else to follow you first. You can change this at any time from the editor, before or after publishing."
+            "a": "You pick when you publish: everyone, or only your followers. A followers-only story doesn't show in the public feed, in Explore or in search. Your followers see it in their feed, and anyone else who opens the link is asked to follow you first. You can change this any time from the editor."
           }
         ]
       },
@@ -457,31 +457,31 @@
         "items": [
           {
             "q": "How is the reading time worked out?",
-            "a": "From the length of the story, the script it is written in, and the images in it. It is an estimate: people read anywhere between 175 and 300 words a minute, so treat it as a rough sense of length rather than a promise."
+            "a": "It's based on the story's length, the language it's written in, and how many images it has. It's only an estimate, since people read at very different speeds, so take it as a rough idea of length."
           },
           {
             "q": "What is the column beside the feed?",
-            "a": "A short summary of what you are looking at — the categories and tags most present in the stories loaded, and the writers behind them. Everything in it is drawn from the feed already on your screen, so it changes as the feed does."
+            "a": "A quick summary of the feed in front of you: the categories and tags that come up most in the stories you've loaded, and the writers behind them. It updates as you scroll."
           },
           {
             "q": "How are the writers in that column chosen?",
-            "a": "A writer appears once one of their stories in your feed has drawn at least three likes, or once their identity is verified. It is the best of their stories that counts, never the total across several: five stories with one like each are not the same as one story three people wanted to read, and this list exists to tell those apart. Publishing more does not buy a place, and publishing again never costs one. Among those who qualify, the best-liked come first and the most recent breaks a tie; writers you already follow, and you yourself, are left out."
+            "a": "A writer shows up there when one of their stories in your feed has at least three likes, or when their identity is verified. We look at their best story, not the total across all of them, so publishing a lot doesn't help by itself. The most-liked come first, newer ones break ties, and people you already follow (and you) aren't listed."
           },
           {
             "q": "Why does Read more appear on some cards and not others?",
-            "a": "Only when the card is holding text back. A story short enough to fit in the preview has nothing more to show, so it gets no link."
+            "a": "Only when the card is cutting the story short. If the whole story fits in the preview, there's nothing more to show."
           },
           {
             "q": "What does the check mark next to a name mean?",
-            "a": "That account's identity has been confirmed. It appears beside the name on the profile and anywhere the person is listed."
+            "a": "That person's identity has been confirmed. You'll see it next to their name on their profile and wherever they're listed."
           },
           {
             "q": "How do I find stories on a subject?",
-            "a": "Search from the top bar, browse Explore by category and tag, or click any category or tag chip on a story card to filter the feed by it."
+            "a": "Use the search bar at the top, browse Explore by category or tag, or tap any category or tag on a story card to filter the feed."
           },
           {
             "q": "A story says it is for followers only. What now?",
-            "a": "The writer chose to share it with the people who follow them. Follow the writer and the story opens (if you are signed out, create an account first). Liking, saving and commenting follow the same rule: only readers who can see a story can interact with it."
+            "a": "The writer chose to share it only with their followers. Follow them and it opens (you'll need an account first). Liking, saving and commenting work the same way: you can only interact with a story you can read."
           }
         ]
       },
@@ -491,31 +491,31 @@
         "items": [
           {
             "q": "Why does signing in say my account is not activated?",
-            "a": "Because your password was correct — that is the only case where we can tell you. Any other failure gives one generic message on purpose: saying “wrong password” rather than “no such account” would let a stranger discover which addresses are registered here. Once you have proved the password is yours, there is nothing left to hide from you."
+            "a": "Because your password was right, so we can tell you what's actually wrong. For any other mistake you get the same generic message, which keeps strangers from finding out which emails are registered here."
           },
           {
             "q": "The activation email never arrived. What now?",
-            "a": "Open the resend page and enter the address you signed up with — there is a link to it under the “check your email” message, and another on the login screen if you try to sign in before activating. A new link goes out straight away, and you can ask for another after a minute. Check the spam folder too."
+            "a": "Go to the resend page and enter the email you signed up with. There's a link to it under the “check your email” message, and another on the login page if you try to sign in before activating. A new link goes out immediately, and you can ask again after a minute. Check your spam folder too."
           },
           {
             "q": "How do I change my email address?",
-            "a": "Settings → Email. We send a confirmation link to the new address, and the change only takes effect once you open it."
+            "a": "Settings → Email. We'll send a confirmation link to the new address, and the change happens once you open it."
           },
           {
             "q": "Why am I signed out after changing my password?",
-            "a": "On purpose. Changing a password should end the sessions that were opened with the old one, so you are signed out everywhere and asked to sign in again with the new password."
+            "a": "That's expected. Changing your password ends the sessions that were opened with the old one, so you're signed out everywhere and need to sign in again."
           },
           {
             "q": "I signed up with Google. Can I add a password?",
-            "a": "Yes. Settings → Password lets you set one, after which either sign-in method works."
+            "a": "Yes. Go to Settings → Password and set one. After that you can sign in either way."
           },
           {
             "q": "Can I switch between light and dark?",
-            "a": "Yes, from the account menu in the top bar. There is a System option too, which follows whatever your device is set to."
+            "a": "Yes, from the account menu at the top. There's also a System option that follows your device."
           },
           {
             "q": "Can I delete my account?",
-            "a": "Yes, permanently, from Settings → Delete account. We ask for your password first because it cannot be undone."
+            "a": "Yes, from Settings → Delete account. It's permanent, so we ask for your password first."
           }
         ]
       },
@@ -525,15 +525,15 @@
         "items": [
           {
             "q": "Who can see my date of birth and location?",
-            "a": "Only you. They stay private on your profile even though you can fill them in."
+            "a": "Only you. They stay private even though they're on your profile."
           },
           {
             "q": "Can other people see what I have liked or saved?",
-            "a": "No. Your likes and saved stories are visible to you alone."
+            "a": "No. Your likes and saved stories are only visible to you."
           },
           {
             "q": "Who can read a draft?",
-            "a": "Only you, until you publish it. A draft does not appear in any feed, in search, or on your public profile."
+            "a": "Only you, until you publish it. Drafts don't appear in feeds, in search or on your profile."
           }
         ]
       },
@@ -543,15 +543,15 @@
         "items": [
           {
             "q": "What happens when I follow someone?",
-            "a": "Their new stories start appearing in your Following feed, and they are notified that you followed them."
+            "a": "Their new stories show up in your Following feed, and they get a notification that you followed them."
           },
           {
             "q": "Can I comment on any story?",
-            "a": "On any published story, once you are signed in. Comments can be up to 2000 characters, and a reply can be left on a comment but not on another reply — threads stay one level deep so a conversation remains readable."
+            "a": "Yes, on any published story, once you're signed in. Comments can be up to 2000 characters. You can reply to a comment but not to a reply, so threads stay one level deep and easy to read."
           },
           {
             "q": "Can I turn specific notifications off?",
-            "a": "Not yet — notification preferences are not available at the moment."
+            "a": "Not yet. Notification settings aren't available at the moment."
           }
         ]
       },
@@ -561,11 +561,11 @@
         "items": [
           {
             "q": "What is StoryHub?",
-            "a": "A quiet place to write stories and read them: true stories from real people — what happened to you, what you achieved, what went wrong and what it taught you, what you think. No algorithm chooses for you, and nothing on the page fights for your attention."
+            "a": "A quiet place to write stories and read them. True stories from real people: what happened to you, what you achieved, what went wrong and what you learned, what you think. There's no algorithm deciding what you see, and nothing on the page competing for your attention."
           },
           {
             "q": "Who is behind StoryHub?",
-            "a": "StoryHub is built and run by Mohammed Mohsen, a backend developer. He writes here too — you will find him on the site as {{owner}}."
+            "a": "StoryHub is built and run by Mohammed Mohsen, a backend developer. He writes here too. You'll find him as {{owner}}."
           }
         ]
       }

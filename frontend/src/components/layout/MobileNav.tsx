@@ -1,34 +1,24 @@
-import { NavLink, useNavigate } from "react-router-dom";
-import { PenLine } from "lucide-react";
+import { NavLink } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { useAuthStore } from "@/store/authStore";
 import { NAV_ITEMS, navHref } from "./navItems";
 
 /**
- * Every tab is a destination. Writing is an action, so it floats above the bar
- * instead of taking a tab slot — which is what previously left My Stories with
- * nowhere to live on a phone.
+ * Every tab is a destination, and only destinations live here. Writing is an
+ * action, and its place is the top bar — the same place it has on a wide
+ * screen — as an icon beside the bell. A floating button used to sit over
+ * every page instead, and on a phone it covered whatever was in the corner:
+ * the editor's toolbar, a settings form's Save, the last lines of a story.
  */
 export function MobileNav() {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
 
   const items = NAV_ITEMS.filter((item) => item.mobile && (!item.private || isAuthenticated));
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => navigate(isAuthenticated ? "/write" : "/login")}
-        aria-label={t("nav.write")}
-        className="fixed bottom-20 end-4 z-30 flex size-12 items-center justify-center rounded-full bg-accent-solid text-on-accent-solid shadow-lg transition-transform duration-150 active:scale-95 md:hidden"
-        style={{ marginBottom: "env(safe-area-inset-bottom)" }}
-      >
-        <PenLine size={20} aria-hidden="true" />
-      </button>
-
       <nav
         aria-label={t("nav.primary")}
         style={{ zIndex: "var(--z-header)" }}
