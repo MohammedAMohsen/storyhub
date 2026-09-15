@@ -300,7 +300,9 @@ export function StoryDetail() {
         <h2 className="mb-5 text-h3 text-ink">{t("story.responses", { count: totalComments })}</h2>
 
         {isAuthenticated ? (
-          <div className="mb-8">
+          // Clearly more than the gap between two comments: this is the
+          // break between what is being written and what has been said.
+          <div className="mb-14">
             <CommentComposer
               ref={composerRef}
               variant="comment"
@@ -329,7 +331,7 @@ export function StoryDetail() {
             ))}
           </div>
         ) : commentItems.length ? (
-          <div className="flex flex-col gap-6">
+          <div className="flex flex-col gap-7">
             {commentItems.map((comment) => (
               <CommentItem
                 key={comment.id}

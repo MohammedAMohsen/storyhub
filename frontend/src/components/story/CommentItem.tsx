@@ -197,14 +197,16 @@ export function CommentItem({
           {/* A single inline-start border replaces v1's connector, which measured
               element positions in a layout effect and re-ran on every change. */}
           {!isReply && repliesOpen && (
-            <div className="mt-3 flex flex-col gap-4 border-s border-border ps-4">
+            <div className="mt-4 flex flex-col gap-5 border-s border-border ps-4">
               {isAuthenticated && (
-                <CommentComposer
-                  variant="reply"
-                  autoFocus
-                  isPending={createReply.isPending}
-                  onSubmit={(content) => createReply.mutate({ content, parent: comment.id })}
-                />
+                <div className="pb-3">
+                  <CommentComposer
+                    variant="reply"
+                    autoFocus
+                    isPending={createReply.isPending}
+                    onSubmit={(content) => createReply.mutate({ content, parent: comment.id })}
+                  />
+                </div>
               )}
 
               {replies.isLoading ? (

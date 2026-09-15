@@ -8,7 +8,7 @@ RESERVED_USERNAMES = {
     # every top-level path the site or the server owns — a profile at
     # /<username> must never shadow one of these
     "api", "auth", "static", "media", "assets",
-    "stories", "story", "explore", "help", "privacy", "login", "signup",
+    "stories", "story", "explore", "help", "privacy", "login", "signup", "search",
     "write", "settings", "profile", "saved", "following", "notifications",
     "activate",
 }

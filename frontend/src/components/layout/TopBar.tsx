@@ -59,16 +59,21 @@ export function TopBar() {
   const themeMode = useThemeStore((s) => s.mode);
   const setThemeMode = useThemeStore((s) => s.setMode);
   const { data: unread } = useNotificationsCount();
-  const [query, setQuery] = useState(searchParams.get("search") ?? "");
+  const [query, setQuery] = useState(searchParams.get("q") ?? searchParams.get("search") ?? "");
 
   const activeLanguage = i18n.resolvedLanguage ?? "en";
   const activeTheme = THEME_OPTIONS.find((option) => option.mode === themeMode);
 
+  // Search has its own page — stories and people — rather than filtering the
+  // feed. An empty submit goes home.
   function submitSearch(event: FormEvent) {
     event.preventDefault();
-    const params = new URLSearchParams();
-    if (query.trim()) params.set("search", query.trim());
-    navigate({ pathname: feedPath(isAuthenticated), search: params.toString() });
+    const term = query.trim();
+    if (!term) {
+      navigate(feedPath(isAuthenticated));
+      return;
+    }
+    navigate({ pathname: "/search", search: new URLSearchParams({ q: term }).toString() });
   }
 
   return (

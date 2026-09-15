@@ -218,3 +218,35 @@ class SeedMediaDefaultsTests(SimpleTestCase):
             path = Path(settings.MEDIA_ROOT) / Profile._meta.get_field(field).default
             self.assertTrue(path.exists(), f"{field} default missing at {path}")
             self.assertGreater(path.stat().st_size, 1000)
+
+
+class PeopleSearchTests(TestCase):
+    """`/api/profile/?search=` finds people; without a term it is not a directory."""
+
+    def setUp(self):
+        for username, first, last in (
+            ("noor", "Noor", "Mohsen"),
+            ("hasen", "Hasen", "Bader"),
+            ("ghost", "Gone", "Away"),
+        ):
+            User.objects.create_user(
+                username=username, email=f"{username}@example.com", password="StrongPass123",
+                first_name=first, last_name=last,
+            )
+        User.objects.filter(username="ghost").update(is_active=False)
+        self.client = APIClient()
+
+    def results(self, query=""):
+        return self.client.get("/api/profile/", {"search": query} if query else {}).data["results"]
+
+    def test_no_term_lists_nobody(self):
+        self.assertEqual(self.results(), [])
+        self.assertEqual(self.results("n"), [])
+
+    def test_username_and_names_match_by_prefix(self):
+        self.assertEqual([r["username"] for r in self.results("noo")], ["noor"])
+        self.assertEqual([r["username"] for r in self.results("Bader")], ["hasen"])
+        self.assertEqual([r["username"] for r in self.results("noor mohsen")], ["noor"])
+
+    def test_inactive_accounts_are_not_found(self):
+        self.assertEqual(self.results("gho"), [])

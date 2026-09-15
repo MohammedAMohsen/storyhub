@@ -37,7 +37,7 @@
     "close": "Close",
     "back": "Back",
     "search": "Search",
-    "searchPlaceholder": "Search stories…",
+    "searchPlaceholder": "Search stories and people…",
     "viewAll": "View all",
     "loadMore": "Load more",
     "loading": "Loading",
@@ -169,7 +169,7 @@
     "replies_one": "{{count}} reply",
     "hideReply": "Hide reply",
     "empty": "No comments yet. Be the first.",
-    "submitHint": "Press Ctrl + Enter to post",
+    "submitHint": "Enter to post · Shift + Enter for a new line",
     "deleteTitle": "Delete comment?",
     "deleteReplyTitle": "Delete reply?",
     "deleteBody": "This is permanent and cannot be undone.",
@@ -797,5 +797,20 @@
         ]
       }
     ]
+  },
+  "search": {
+    "title": "Search",
+    "resultsFor": "Results for “{{query}}”",
+    "stories": "Stories",
+    "people": "People",
+    "prompt": "What are you looking for?",
+    "promptBody": "Search stories by their words, or people by name or @username.",
+    "noStories": "No stories match “{{query}}”.",
+    "noPeople": "No one matches “{{query}}”.",
+    "tryPeople": "Looking for a writer? Try the People tab.",
+    "tryStories": "Looking for a story? Try the Stories tab.",
+    "tooShort_one": "Type at least {{count}} character to search for people.",
+    "tooShort_other": "Type at least {{count}} characters to search for people.",
+    "browseInstead": "Or browse by category and tag in Explore"
   }
 }

@@ -118,7 +118,7 @@ export interface FollowUser {
   username: string;
   full_name: string;
   is_verified: boolean;
-  avatar: string;
+  avatar: string | null;
   is_following: boolean;
   bio?: string;
   story_count?: number;

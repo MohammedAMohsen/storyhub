@@ -114,6 +114,9 @@ class ProfileViewSet(viewsets.ReadOnlyModelViewSet):
                 story_count=Count('user__stories', distinct=True, filter=Q(user__stories__status='Published'),),
                 is_following=is_following
             )
+            # Paging needs a fixed order; the most-followed first is also the
+            # most useful order for a search.
+            .order_by('-followers_count', 'user__username')
         )
 
     def get_object(self):
@@ -128,6 +131,18 @@ class ProfileViewSet(viewsets.ReadOnlyModelViewSet):
 
     filter_backends = [filters.SearchFilter,]
     search_fields = ["^user__username", "^user__first_name", "^user__last_name",]
+
+    # The list is a people search, not a directory. Without a term of at
+    # least two characters it answers with nothing: a public endpoint that
+    # pages through every account is an enumeration tool, not a feature.
+    SEARCH_MIN_LENGTH = 2
+
+    def list(self, request, *args, **kwargs):
+        term = request.query_params.get("search", "").strip()
+        if len(term) < self.SEARCH_MIN_LENGTH:
+            # The same shape a real page has, so the client needs no special case.
+            return Response({"count": 0, "next": None, "previous": None, "results": []})
+        return super().list(request, *args, **kwargs)
 
     @action(detail=False, methods=['GET','PUT','PATCH'], url_path="me")
     def me(self, request):

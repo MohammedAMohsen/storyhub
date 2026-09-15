@@ -37,7 +37,7 @@
     "close": "إغلاق",
     "back": "رجوع",
     "search": "بحث",
-    "searchPlaceholder": "ابحث في القصص…",
+    "searchPlaceholder": "ابحث في القصص والأشخاص…",
     "viewAll": "عرض الكل",
     "loadMore": "تحميل المزيد",
     "loading": "جارٍ التحميل",
@@ -178,7 +178,7 @@
     "replies_other": "{{count}} رد",
     "hideReply": "إخفاء الرد",
     "empty": "لا تعليقات بعد. كن أول المعلّقين.",
-    "submitHint": "اضغط Ctrl + Enter للنشر",
+    "submitHint": "Enter للنشر · Shift + Enter لسطر جديد",
     "deleteTitle": "حذف التعليق؟",
     "deleteReplyTitle": "حذف الرد؟",
     "deleteBody": "هذا إجراء نهائي لا يمكن التراجع عنه.",
@@ -813,5 +813,24 @@
         ]
       }
     ]
+  },
+  "search": {
+    "title": "البحث",
+    "resultsFor": "نتائج «{{query}}»",
+    "stories": "القصص",
+    "people": "الأشخاص",
+    "prompt": "عمّ تبحث؟",
+    "promptBody": "ابحث في القصص بكلماتها، أو عن الأشخاص بالاسم أو بمعرّف @.",
+    "noStories": "لا قصص تطابق «{{query}}».",
+    "noPeople": "لا أحد يطابق «{{query}}».",
+    "tryPeople": "تبحث عن كاتب؟ جرّب تبويب الأشخاص.",
+    "tryStories": "تبحث عن قصة؟ جرّب تبويب القصص.",
+    "tooShort_zero": "اكتب حرفين على الأقل للبحث عن الأشخاص.",
+    "tooShort_one": "اكتب حرفًا واحدًا على الأقل للبحث عن الأشخاص.",
+    "tooShort_two": "اكتب حرفين على الأقل للبحث عن الأشخاص.",
+    "tooShort_few": "اكتب {{count}} أحرف على الأقل للبحث عن الأشخاص.",
+    "tooShort_many": "اكتب {{count}} حرفًا على الأقل للبحث عن الأشخاص.",
+    "tooShort_other": "اكتب {{count}} حرف على الأقل للبحث عن الأشخاص.",
+    "browseInstead": "أو تصفّح بالتصنيف والوسم في الاستكشاف"
   }
 }
