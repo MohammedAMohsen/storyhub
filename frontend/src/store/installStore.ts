@@ -1,0 +1,160 @@
+import { create } from "zustand";
+
+/**
+ * Everything the app knows about being installed on the reader's device.
+ *
+ * Three platforms, three truths:
+ * - Chromium on Android and desktop fires `beforeinstallprompt` when the site
+ *   qualifies. We keep that event and call `prompt()` on it from our own
+ *   button; the system's install sheet then opens. Chromium does not fire it
+ *   when the app is already installed, which is also how we learn that.
+ * - Safari on iPhone and iPad has no event and no API: installing is Share →
+ *   "Add to Home Screen", by hand. All we can do is show the two steps.
+ * - Opened *as* the installed app, `display-mode: standalone` matches, and
+ *   nothing about installing should ever appear.
+ *
+ * The card is deliberately persistent — the owner wants readers nudged
+ * towards the app — so the dismissal is a schedule, not a switch: each "not
+ * now" hides it for longer than the last (3, 7, 14, then 30 days) and never
+ * for good. Installing, or being installed, ends it.
+ */
+
+const KEY = "storyhub-install";
+const BACKOFF_DAYS = [3, 7, 14, 30];
+const DAY = 24 * 60 * 60 * 1000;
+
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
+}
+
+interface Persisted {
+  /** Times the card was waved away; picks the next backoff. */
+  dismissals: number;
+  /** Epoch ms before which the card stays hidden. */
+  snoozedUntil: number;
+  /** Set when the app was installed from here, or seen running installed. */
+  installed: boolean;
+}
+
+function load(): Persisted {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) return { dismissals: 0, snoozedUntil: 0, installed: false, ...JSON.parse(raw) };
+  } catch {
+    /* private mode, blocked storage: behave as a first visit */
+  }
+  return { dismissals: 0, snoozedUntil: 0, installed: false };
+}
+
+function save(state: Persisted) {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(state));
+  } catch {
+    /* nothing to do: the card will simply come back next visit */
+  }
+}
+
+function runningStandalone(): boolean {
+  return (
+    window.matchMedia("(display-mode: standalone)").matches ||
+    // Safari's own flag for a home-screen app.
+    (navigator as Navigator & { standalone?: boolean }).standalone === true
+  );
+}
+
+function isIOS(): boolean {
+  const ua = navigator.userAgent;
+  const iPadOS = navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
+  return /iPhone|iPad|iPod/.test(ua) || iPadOS;
+}
+
+export type InstallMethod = "prompt" | "ios" | "none";
+
+interface InstallState {
+  /** How this device installs: the system sheet, iOS instructions, or not at all. */
+  method: InstallMethod;
+  /** True while there is something to offer: installable and not installed. */
+  available: boolean;
+  /** The card's own visibility: available, and not snoozed. */
+  cardDue: boolean;
+  /** The iOS instructions sheet, opened from the card or the menu. */
+  iosSheetOpen: boolean;
+  install: () => Promise<void>;
+  dismissCard: () => void;
+  openIosSheet: (open: boolean) => void;
+}
+
+let deferredPrompt: BeforeInstallPromptEvent | null = null;
+
+export const useInstallStore = create<InstallState>((set, get) => {
+  const persisted = load();
+  const standalone = runningStandalone();
+  if (standalone && !persisted.installed) {
+    persisted.installed = true;
+    save(persisted);
+  }
+
+  const ios = isIOS() && !standalone;
+  const installed = persisted.installed || standalone;
+
+  function due(): boolean {
+    return get().available && Date.now() >= load().snoozedUntil;
+  }
+
+  // Chromium: the event arrives some time after load, once the manifest and
+  // service worker have been checked. Until then the method is "none".
+  window.addEventListener("beforeinstallprompt", (event) => {
+    event.preventDefault();
+    deferredPrompt = event as BeforeInstallPromptEvent;
+    if (load().installed) return;
+    set({ method: "prompt", available: true });
+    set({ cardDue: due() });
+  });
+
+  window.addEventListener("appinstalled", () => {
+    deferredPrompt = null;
+    save({ ...load(), installed: true });
+    set({ available: false, cardDue: false, method: "none" });
+  });
+
+  const initialAvailable = ios && !installed;
+  return {
+    method: ios && !installed ? "ios" : "none",
+    available: initialAvailable,
+    cardDue: initialAvailable && Date.now() >= persisted.snoozedUntil,
+    iosSheetOpen: false,
+
+    install: async () => {
+      if (get().method === "ios") {
+        // The steps are on screen; the card has done its job for now.
+        set({ iosSheetOpen: true });
+        get().dismissCard();
+        return;
+      }
+      if (!deferredPrompt) return;
+      const event = deferredPrompt;
+      deferredPrompt = null;
+      await event.prompt();
+      const { outcome } = await event.userChoice;
+      if (outcome === "accepted") {
+        save({ ...load(), installed: true });
+        set({ available: false, cardDue: false, method: "none" });
+      } else {
+        // The system sheet was refused: same as waving the card away.
+        get().dismissCard();
+        // Chromium will not fire the event again this page load.
+        set({ method: "none", available: false });
+      }
+    },
+
+    dismissCard: () => {
+      const state = load();
+      const days = BACKOFF_DAYS[Math.min(state.dismissals, BACKOFF_DAYS.length - 1)];
+      save({ ...state, dismissals: state.dismissals + 1, snoozedUntil: Date.now() + days * DAY });
+      set({ cardDue: false });
+    },
+
+    openIosSheet: (open) => set({ iosSheetOpen: open }),
+  };
+});

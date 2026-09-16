@@ -11,6 +11,12 @@ import "@fontsource/ibm-plex-sans-arabic/600.css";
 import "./index.css";
 import "./i18n";
 
+// The service worker behind "install": registered at once, replaced silently
+// when a deploy ships a new one (registerType: autoUpdate in vite.config.ts).
+import { registerSW } from "virtual:pwa-register";
+
+registerSW({ immediate: true });
+
 import App from "./App";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 

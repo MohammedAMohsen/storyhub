@@ -7,6 +7,7 @@ import { NotificationsPanel } from "./NotificationsPanel";
 import { RouteFallback } from "@/components/RouteFallback";
 import { useVisitorLanding } from "@/components/landing/visitorLanding";
 import { LandingFallback } from "@/components/landing/LandingFallback";
+import { InstallPrompt } from "@/components/InstallPrompt";
 
 /**
  * The rail sits at the viewport's inline-start edge — global navigation has to
@@ -25,9 +26,12 @@ export function AppLayout() {
     return (
       // Its own fallback: the landing page's first frame, not a content
       // skeleton that would flash light before the hero paints dark.
-      <Suspense fallback={<LandingFallback />}>
-        <Outlet />
-      </Suspense>
+      <>
+        <Suspense fallback={<LandingFallback />}>
+          <Outlet />
+        </Suspense>
+        <InstallPrompt aboveNav={false} />
+      </>
     );
   }
 
@@ -47,6 +51,7 @@ export function AppLayout() {
       </div>
       <MobileNav />
       <NotificationsPanel />
+      <InstallPrompt />
     </div>
   );
 }

@@ -4,6 +4,18 @@
     "tagline": "A quiet corner of the internet for stories worth telling.",
     "ownerName": "Mohammed Mohsen"
   },
+  "install": {
+    "title": "Install StoryHub",
+    "body": "Put it on your home screen — it opens like an app, full screen, no address bar.",
+    "cta": "Install",
+    "showHow": "Show me how",
+    "notNow": "Not now",
+    "menu": "Install the app",
+    "iosIntro": "Two taps in Safari, and StoryHub opens from your home screen like an app.",
+    "iosStep1": "Tap the Share button at the bottom of the screen.",
+    "iosStep2": "Scroll down and tap “Add to Home Screen”, then “Add”.",
+    "iosNote": "Works in Safari on iPhone and iPad. Other browsers on iPhone have the same option under their share menu."
+  },
   "nav": {
     "home": "Home",
     "explore": "Explore",

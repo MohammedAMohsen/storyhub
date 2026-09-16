@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
   Bell,
+  Download,
   HelpCircle,
   Languages,
   LogIn,
@@ -30,6 +31,7 @@ import { LogoMark } from "@/components/ui/Logo";
 import { useAuthStore } from "@/store/authStore";
 import { useUIStore } from "@/store/uiStore";
 import { useThemeStore, type ThemeMode } from "@/store/themeStore";
+import { useInstallStore } from "@/store/installStore";
 import { useNotificationsCount } from "@/hooks/useNotifications";
 import { fullLogout } from "@/lib/auth";
 import { feedPath } from "@/lib/paths";
@@ -59,6 +61,8 @@ export function TopBar() {
   const themeMode = useThemeStore((s) => s.mode);
   const setThemeMode = useThemeStore((s) => s.setMode);
   const { data: unread } = useNotificationsCount();
+  const installAvailable = useInstallStore((s) => s.available);
+  const install = useInstallStore((s) => s.install);
   const [query, setQuery] = useState(searchParams.get("q") ?? searchParams.get("search") ?? "");
 
   const activeLanguage = i18n.resolvedLanguage ?? "en";
@@ -227,6 +231,15 @@ export function TopBar() {
               <HelpCircle size={16} aria-hidden="true" />
               {t("nav.help")}
             </MenuItem>
+
+            {/* The standing way in, for whoever waved the card away: shown
+                only while the device can install and has not. */}
+            {installAvailable && (
+              <MenuItem onSelect={() => void install()}>
+                <Download size={16} aria-hidden="true" />
+                {t("install.menu")}
+              </MenuItem>
+            )}
 
             <MenuSeparator />
 
