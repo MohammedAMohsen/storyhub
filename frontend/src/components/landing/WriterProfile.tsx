@@ -4,7 +4,6 @@ import { cn } from "@/lib/cn";
 import { prefersReducedMotion } from "@/lib/motion";
 import { Button } from "@/components/ui";
 import { ProfileHeader } from "@/components/profile/ProfileHeader";
-import { OWNER_HANDLE } from "@/lib/site";
 import avatarAsset from "@/assets/landing/writer-avatar.webp";
 import coverAsset from "@/assets/landing/writer-cover.webp";
 import { DemoPointer } from "./DemoPointer";
@@ -23,6 +22,14 @@ const cover = new URL(coverAsset, window.location.href).href;
 const FOLLOWERS = 128;
 const FOLLOWING = 41;
 const STORIES = 23;
+
+/** The writer on the card. A fictional one, on purpose: the counts, the face
+    and the cover are all invented, and for a while they sat under the owner's
+    real name and handle — one screen above a footer link to his real page,
+    which has neither 23 stories nor 128 followers. A demonstration attached to
+    a real person reads as a claim about that person; attached to nobody, it
+    reads as what it is. The name lives in the locale files, next to the bio. */
+const WRITER_HANDLE = "adam";
 
 function sleep(ms: number) {
   return new Promise<void>((resolve) => {
@@ -67,9 +74,7 @@ export function WriterProfile() {
   const [pointer, setPointer] = useState<PointerState>(POINTER_HIDDEN);
   const [plusOne, setPlusOne] = useState<{ x: number; y: number } | null>(null);
 
-  // The owner's own name and handle: the card is a demonstration, but the
-  // person on it is real, and is the same one the footer credits.
-  const name = t("brand.ownerName");
+  const name = t("landing.writer.name");
   const followersLabel = t("profile.followers");
 
   const runOnce = useRef(false);
@@ -201,7 +206,7 @@ export function WriterProfile() {
           <div className="pointer-events-none">
             <ProfileHeader
               name={name}
-              username={OWNER_HANDLE}
+              username={WRITER_HANDLE}
               avatar={avatar}
               cover={cover}
               bio={t("landing.writer.bio")}
