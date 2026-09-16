@@ -5,14 +5,12 @@ import {
   ArrowLeft,
   Bookmark,
   Heart,
-  Link2,
   MessageCircle,
   MoreVertical,
   Pencil,
   Trash2,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { toast } from "sonner";
 import { cn } from "@/lib/cn";
 import { excerpt, fullDate, readTimeMinutes } from "@/lib/format";
 import { mediaUrl } from "@/lib/media";
@@ -37,6 +35,7 @@ import { PageContainer } from "@/components/PageContainer";
 import { PageMeta } from "@/components/PageMeta";
 import { FollowButton } from "@/components/profile/FollowButton";
 import { ReadingProgress } from "@/components/story/ReadingProgress";
+import { ShareButton } from "@/components/story/ShareButton";
 import { StoryContent } from "@/components/story/StoryContent";
 import { StoryGate } from "@/components/story/StoryGate";
 import { readGate } from "@/lib/storyGate";
@@ -102,15 +101,6 @@ export function StoryDetail() {
       commentsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     }
   }, [openComment, location.hash, loadedCount]);
-
-  async function copyLink() {
-    try {
-      await navigator.clipboard.writeText(window.location.href);
-      toast.success(t("story.linkCopied"));
-    } catch {
-      toast.error(t("error.generic"));
-    }
-  }
 
   function requireAuth(action: () => void) {
     if (!isAuthenticated) {
@@ -281,9 +271,7 @@ export function StoryDetail() {
         </Button>
 
         <div className="ms-auto flex items-center gap-1">
-          <IconButton label={t("story.copyLink")} size="sm" onClick={() => void copyLink()}>
-            <Link2 size={17} aria-hidden="true" />
-          </IconButton>
+          <ShareButton url={`${window.location.origin}/story/${story.slug}`} title={story.title} />
           <IconButton
             label={story.is_saved ? t("story.unbookmark") : t("story.bookmark")}
             size="sm"
