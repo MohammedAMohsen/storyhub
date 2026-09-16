@@ -224,6 +224,11 @@ STATIC_URL = 'static/'
 # this folder directly. Never used in development (runserver serves them).
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 
+# The built front end, which Django serves for story and writer pages with a
+# page-specific <head> (see config/shell.py). Same layout on the laptop and
+# on the server: backend/ and frontend/ side by side.
+SPA_INDEX = Path(os.getenv('SPA_INDEX', BASE_DIR.parent / 'frontend' / 'dist' / 'index.html'))
+
 MEDIA_URL = "/media/"
 
 # On the server this points outside the repository, so a fresh clone or a

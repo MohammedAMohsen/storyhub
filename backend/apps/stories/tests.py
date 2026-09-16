@@ -1,6 +1,8 @@
+import os
+import tempfile
 from urllib.parse import quote
 
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.contrib.auth import get_user_model
 from rest_framework.test import APIClient
 from rest_framework import status
@@ -462,3 +464,81 @@ class SitemapTests(TestCase):
         self.assertNotIn(self.followers_only.slug, body)
         # A writer with no public story has an empty page: not listed.
         self.assertNotIn("https://testserver/silent", body)
+
+
+SHELL = """<!doctype html><html lang="en"><head>
+    <meta charset="UTF-8" />
+    <title>StoryHub — Write something that lasts</title>
+    <meta name="description" content="front door" />
+    <link rel="canonical" href="https://storyhubapp.com/" />
+    <meta property="og:title" content="StoryHub" />
+    <meta property="og:image" content="https://storyhubapp.com/og-image.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script>/* theme */</script>
+  </head><body><div id="root"></div></body></html>"""
+
+
+class ShellTests(TestCase):
+    """index.html goes out with the head rewritten for what the URL names."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.tmp = tempfile.NamedTemporaryFile("w", suffix=".html", delete=False)
+        cls.tmp.write(SHELL)
+        cls.tmp.close()
+        cls.settings = override_settings(SPA_INDEX=cls.tmp.name)
+        cls.settings.enable()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.settings.disable()
+        os.unlink(cls.tmp.name)
+        super().tearDownClass()
+
+    def setUp(self):
+        self.author = User.objects.create_user(
+            username="shelled", email="shelled@example.com", password="StrongPass123",
+            first_name="Adam", last_name="Mansour",
+        )
+        self.author.profile.bio = "Thirty years in a classroom."
+        self.author.profile.save()
+        self.story = Story.objects.create(
+            author=self.author, title="The one that went public",
+            content="<p>First paragraph of the <b>body</b>.</p><p>Second one.</p>",
+            status=Story.StatusChoices.PUBLISHED,
+        )
+        self.draft = Story.objects.create(
+            author=self.author, title="Secret working title", content="<p>not yet</p>",
+        )
+
+    def test_public_story_gets_its_own_head(self):
+        body = self.client.get(f"/story/{self.story.slug}").content.decode()
+        self.assertEqual(body.count("<title>"), 1)
+        self.assertIn("<title>The one that went public · StoryHub</title>", body)
+        self.assertIn('content="First paragraph of the body. Second one."', body)
+        self.assertIn('property="og:type" content="article"', body)
+        self.assertIn('property="og:image" content="http://testserver/og-image.jpg"', body)
+        self.assertIn(f'rel="canonical" href="http://testserver/story/{self.story.slug}"', body)
+        self.assertIn('"@type": "Article"', body)
+        self.assertIn('"name": "Adam Mansour"', body)
+        self.assertNotIn("front door", body)
+        self.assertIn('<div id="root"></div>', body)
+
+    def test_draft_gets_the_plain_shell_and_noindex(self):
+        body = self.client.get(f"/story/{self.draft.slug}").content.decode()
+        self.assertNotIn("Secret working title", body)
+        self.assertIn('name="robots" content="noindex"', body)
+        self.assertIn('<div id="root"></div>', body)
+
+    def test_writer_page_and_application_routes(self):
+        body = self.client.get("/shelled").content.decode()
+        self.assertIn("<title>Adam Mansour (@shelled) · StoryHub</title>", body)
+        self.assertIn('property="og:type" content="profile"', body)
+        self.assertIn("Thirty years in a classroom.", body)
+        # An application route is not a user: the shell, unchanged, no noindex.
+        body = self.client.get("/stories").content.decode()
+        self.assertIn("<title>StoryHub — Write something that lasts</title>", body)
+        self.assertIn("front door", body)
+        self.assertNotIn("noindex", body)
+        self.assertEqual(self.client.get("/story/does-not-exist").status_code, 200)
