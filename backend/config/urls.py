@@ -1,9 +1,12 @@
 from django.contrib import admin
+from django.contrib.sitemaps.views import sitemap
+from django.views.decorators.cache import cache_page
 from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
 from rest_framework.routers import DefaultRouter
 from apps.accounts.views import CustomUserViewSet, ThrottledTokenObtainPairView
+from config.sitemaps import SITEMAPS
 from drf_spectacular.views import SpectacularAPIView, SpectacularRedocView, SpectacularSwaggerView
 
 
@@ -12,6 +15,9 @@ router.register("users", CustomUserViewSet, basename="user")
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    # For crawlers. Nginx proxies exactly this path to gunicorn; an hour in the
+    # cache keeps a burst of bots from walking the stories table each time.
+    path('sitemap.xml', cache_page(60 * 60)(sitemap), {'sitemaps': SITEMAPS}, name='sitemap'),
     path("auth/", include(router.urls)),
     # Listed before djoser's include so the throttled view wins the match.
     path('auth/jwt/create/', ThrottledTokenObtainPairView.as_view(), name='jwt-create'),

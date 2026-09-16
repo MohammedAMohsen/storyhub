@@ -1,0 +1,22 @@
+# Everything a visitor can read is open to crawlers. What is closed is what
+# no crawler could use: the API, the admin, sign-in flows with tokens in the
+# URL, and the pages that exist only behind a login.
+User-agent: *
+Disallow: /admin/
+Disallow: /api/
+Disallow: /auth/
+Disallow: /activate/
+Disallow: /confirm-email/
+Disallow: /reset-password/
+Disallow: /forgot-password
+Disallow: /resend-activation
+Disallow: /follow-required
+Disallow: /my-stories
+Disallow: /saved
+Disallow: /following
+Disallow: /profile
+Disallow: /write
+Disallow: /settings
+Disallow: /search
+
+Sitemap: https://storyhubapp.com/sitemap.xml

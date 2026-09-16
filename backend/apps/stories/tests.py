@@ -1,3 +1,5 @@
+from urllib.parse import quote
+
 from django.test import TestCase
 from django.contrib.auth import get_user_model
 from rest_framework.test import APIClient
@@ -425,3 +427,38 @@ class StoryPublishedNotificationTests(TestCase):
         self.assertEqual(notice["verb"], "story_published")
         self.assertEqual(notice["target"], {"type": "story", "slug": story.slug, "title": "Out now"})
         self.assertEqual(notice["actor"]["username"], "writer")
+
+
+class SitemapTests(TestCase):
+    """The sitemap lists what an anonymous reader may open, and nothing else."""
+
+    def setUp(self):
+        self.author = User.objects.create_user(
+            username="mapped", email="mapped@example.com", password="StrongPass123"
+        )
+        self.silent = User.objects.create_user(
+            username="silent", email="silent@example.com", password="StrongPass123"
+        )
+        self.public = Story.objects.create(
+            author=self.author, title="قصة عربية عامة للفهرسة", content="<p>public body here</p>",
+            status=Story.StatusChoices.PUBLISHED,
+        )
+        self.draft = Story.objects.create(
+            author=self.author, title="A draft nobody should see", content="<p>draft body here</p>",
+        )
+        self.followers_only = Story.objects.create(
+            author=self.silent, title="Followers only story title", content="<p>private body</p>",
+            status=Story.StatusChoices.PUBLISHED, visibility=Story.VisibilityChoices.FOLLOWERS,
+        )
+
+    def test_lists_public_stories_and_their_writers_only(self):
+        response = self.client.get("/sitemap.xml")
+        self.assertEqual(response.status_code, 200)
+        body = response.content.decode()
+        self.assertIn("https://testserver/story/" + quote(self.public.slug), body)
+        self.assertIn("https://testserver/mapped", body)
+        self.assertIn("https://testserver/privacy", body)
+        self.assertNotIn(self.draft.slug, body)
+        self.assertNotIn(self.followers_only.slug, body)
+        # A writer with no public story has an empty page: not listed.
+        self.assertNotIn("https://testserver/silent", body)
