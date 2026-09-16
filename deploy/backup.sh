@@ -44,9 +44,15 @@ if [ "$(date +%u)" = 7 ]; then
     cp "$dump" "$BACKUPS/weekly-$stamp.dump"
 fi
 
-# Keep the newest N of each kind; delete the rest.
-ls -1t "$BACKUPS"/storyhub-*.dump | tail -n +$((KEEP_DAILY + 1)) | xargs -r rm --
-ls -1t "$BACKUPS"/weekly-*.dump 2>/dev/null | tail -n +$((KEEP_WEEKLY + 1)) | xargs -r rm --
+# Keep the newest N of each kind; delete the rest. `find`, not `ls`: with no
+# match ls exits 2, and under `set -e -o pipefail` that ended the whole run
+# — silently, on the first night, when there was no weekly dump yet.
+prune() {
+    find "$BACKUPS" -maxdepth 1 -name "$1" -printf '%T@ %p\n' \
+        | sort -rn | tail -n +"$(($2 + 1))" | cut -d' ' -f2- | xargs -r rm --
+}
+prune 'storyhub-*.dump' "$KEEP_DAILY"
+prune 'weekly-*.dump' "$KEEP_WEEKLY"
 
 # Off the server. `sync` makes the remote match the local folder, so the
 # pruning above bounds the remote too.
