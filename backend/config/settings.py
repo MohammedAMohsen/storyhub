@@ -240,9 +240,13 @@ EMAIL_PORT = int(os.getenv('EMAIL_PORT', 587))
 EMAIL_USE_TLS = True
 EMAIL_HOST_USER = os.getenv('EMAIL_USER')
 EMAIL_HOST_PASSWORD = os.getenv('EMAIL_PASS')
-# Unset, Django falls back to 'webmaster@localhost' — an address Gmail will not
-# send from, so every activation and reset mail was going out mislabelled.
-DEFAULT_FROM_EMAIL = os.getenv('EMAIL_USER') or 'no-reply@localhost'
+# The address on the envelope. Its own variable, because with a relay such as
+# Resend the SMTP user is a fixed word ("resend") and not an address, and the
+# sender must be on our own domain — that is what SPF/DKIM/DMARC vouch for.
+# Falling back to EMAIL_USER keeps a Gmail-relay setup working unchanged;
+# unset both and Django would use 'webmaster@localhost', which no relay sends.
+DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL') or os.getenv('EMAIL_USER') or 'no-reply@localhost'
+SERVER_EMAIL = DEFAULT_FROM_EMAIL
 
 
 # DRF Contfiguration
