@@ -1,10 +1,12 @@
-# Everything a visitor can read is open to crawlers. What is closed is what
-# no crawler could use: the API, the admin, sign-in flows with tokens in the
-# URL, and the pages that exist only behind a login.
+# Everything a visitor can read is open to crawlers — including the API,
+# because Google renders a page the way a browser does and the application
+# fetches its stories from /api/; block that and every story renders as
+# "not found". API responses carry X-Robots-Tag: noindex instead, so they
+# can be fetched but never listed. What is closed is what no crawler could
+# use: the admin, sign-in flows with tokens in the URL, and the pages that
+# exist only behind a login.
 User-agent: *
 Disallow: /admin/
-Disallow: /api/
-Disallow: /auth/
 Disallow: /activate/
 Disallow: /confirm-email/
 Disallow: /reset-password/

@@ -544,3 +544,13 @@ class ShellTests(TestCase):
         self.assertEqual(self.client.get("/story/does-not-exist").status_code, 200)
         # The front door must never 404 if Nginx hands it over.
         self.assertIn("front door", self.client.get("/").content.decode())
+
+
+class NoIndexHeaderTests(TestCase):
+    def test_api_is_fetchable_but_marked_noindex(self):
+        response = self.client.get("/api/stories/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["X-Robots-Tag"], "noindex, nofollow")
+
+    def test_pages_are_not_marked(self):
+        self.assertNotIn("X-Robots-Tag", self.client.get("/sitemap.xml"))
