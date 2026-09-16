@@ -13,7 +13,10 @@ export function PageMeta({
   image?: string;
   noIndex?: boolean;
 }) {
-  const fullTitle = title ? `${title} · StoryHub` : "StoryHub";
+  // No title means the front door — the visitor page or the feed — and that
+  // one carries the tagline, the same as the static <title> in index.html
+  // that crawlers without JavaScript read.
+  const fullTitle = title ? `${title} · StoryHub` : "StoryHub — Write something that lasts";
   return (
     <>
       <title>{fullTitle}</title>
