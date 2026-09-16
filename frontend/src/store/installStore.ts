@@ -178,6 +178,10 @@ export const useInstallStore = create<InstallState>((set, get) => {
     openIosSheet: (open) => set({ iosSheetOpen: open }),
 
     menuOpened: () => {
+      // The menu shows the install row itself; a card sliding in over an
+      // open menu would be two invitations at once. Not persisted — the
+      // card is due again on the next visit.
+      set({ cardDue: false });
       if (!get().hintDue) return;
       save({ ...load(), hintSeen: true });
       set({ hintDue: false });

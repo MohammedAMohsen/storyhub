@@ -1,11 +1,14 @@
 /* ── the install invitation ───────────────────────────────────────────────
    One row in the menu is allowed to be special: the one that puts StoryHub
    on the home screen. It carries two slow lights — a tint that drifts
-   through blue, violet and rose beneath the glass, and a short arc of the
-   same colours travelling round the edge — the way a "subscribe" button
-   tells you it is the thing to press. Everything is low-opacity and slow:
-   the item should feel lit, not loud, and read the same on the light and
-   the dark surface. The global reduced-motion rule in base.css freezes it. */
+   through the site's own family of colours beneath the glass, and a short
+   arc of the same colours travelling round the edge — the way a "subscribe"
+   button tells you it is the thing to press. The colours are the brand's
+   teal and its neighbours (aqua, mint, a cool sky blue): several, so the
+   light moves, and all from one side of the wheel, so it stays quiet.
+   Everything is low-opacity and slow: lit, not loud, the same on the light
+   and the dark surface. The global reduced-motion rule in base.css freezes
+   it. */
 
 @property --install-angle {
   syntax: "<angle>";
@@ -26,10 +29,11 @@
 }
 
 .install-glow {
-  --install-a: #3b82f6;
-  --install-b: #8b5cf6;
-  --install-c: #f43f5e;
-  --install-tint: 0.14;
+  --install-a: var(--c-accent);
+  --install-b: #4cc7cc;
+  --install-c: #7fdcb4;
+  --install-d: #6fb1f0;
+  --install-tint: 0.16;
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -49,8 +53,9 @@
   background: linear-gradient(
     115deg,
     var(--install-a),
-    var(--install-b) 35%,
-    var(--install-c) 65%,
+    var(--install-b) 30%,
+    var(--install-c) 55%,
+    var(--install-d) 78%,
     var(--install-a)
   );
   background-size: 300% 300%;
@@ -70,9 +75,9 @@
   background: conic-gradient(
     from var(--install-angle),
     transparent 0 58%,
-    var(--install-a) 70%,
-    var(--install-b) 80%,
-    var(--install-c) 88%,
+    var(--install-b) 70%,
+    var(--install-c) 80%,
+    var(--install-d) 88%,
     transparent 100%
   );
   mask:
@@ -87,9 +92,9 @@
   animation: install-orbit 4s linear infinite;
 }
 
-/* The icon takes the three colours too, so the row has one voice. */
+/* The icon in the brand accent, so the row has one voice. */
 .install-glow svg {
-  color: var(--install-b);
+  color: var(--c-accent);
 }
 
 /* ── the hint on the menu button ──────────────────────────────────────────
@@ -116,7 +121,7 @@
   width: 10px;
   height: 10px;
   border-radius: 9999px;
-  background: linear-gradient(135deg, var(--install-a, #3b82f6), var(--install-b, #8b5cf6) 55%, var(--install-c, #f43f5e));
+  background: linear-gradient(135deg, var(--c-accent), #4cc7cc 50%, #7fdcb4);
   /* A ring of the page's own ground, so the dot sits beside the avatar
      rather than on it. */
   box-shadow: 0 0 0 2px var(--c-canvas);
