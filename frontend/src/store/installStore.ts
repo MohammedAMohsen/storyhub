@@ -14,13 +14,13 @@ import { create } from "zustand";
  *   nothing about installing should ever appear.
  *
  * The card is deliberately persistent — the owner wants readers nudged
- * towards the app — so the dismissal is a schedule, not a switch: each "not
- * now" hides it for longer than the last (3, 7, 14, then 30 days) and never
- * for good. Installing, or being installed, ends it.
+ * towards the app — so the dismissal is a pause, not a switch: every "not
+ * now" hides it for one day, and it comes back the next, for as long as the
+ * device can install and has not. Installing, or being installed, ends it.
  */
 
 const KEY = "storyhub-install";
-const BACKOFF_DAYS = [3, 7, 14, 30];
+const SNOOZE_DAYS = 1;
 const DAY = 24 * 60 * 60 * 1000;
 
 interface BeforeInstallPromptEvent extends Event {
@@ -29,7 +29,7 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 interface Persisted {
-  /** Times the card was waved away; picks the next backoff. */
+  /** Times the card was waved away — kept for the record, nothing reads it. */
   dismissals: number;
   /** Epoch ms before which the card stays hidden. */
   snoozedUntil: number;
@@ -170,8 +170,7 @@ export const useInstallStore = create<InstallState>((set, get) => {
 
     dismissCard: () => {
       const state = load();
-      const days = BACKOFF_DAYS[Math.min(state.dismissals, BACKOFF_DAYS.length - 1)];
-      save({ ...state, dismissals: state.dismissals + 1, snoozedUntil: Date.now() + days * DAY });
+      save({ ...state, dismissals: state.dismissals + 1, snoozedUntil: Date.now() + SNOOZE_DAYS * DAY });
       set({ cardDue: false });
     },
 
