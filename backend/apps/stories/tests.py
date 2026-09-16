@@ -2,6 +2,7 @@ import os
 import tempfile
 from urllib.parse import quote
 
+from django.core.cache import cache
 from django.test import TestCase, override_settings
 from django.contrib.auth import get_user_model
 from rest_framework.test import APIClient
@@ -454,6 +455,8 @@ class SitemapTests(TestCase):
         )
 
     def test_lists_public_stories_and_their_writers_only(self):
+        # The view is cached for an hour; another test may have filled it.
+        cache.clear()
         response = self.client.get("/sitemap.xml")
         self.assertEqual(response.status_code, 200)
         body = response.content.decode()
@@ -553,4 +556,5 @@ class NoIndexHeaderTests(TestCase):
         self.assertEqual(response["X-Robots-Tag"], "noindex, nofollow")
 
     def test_pages_are_not_marked(self):
-        self.assertNotIn("X-Robots-Tag", self.client.get("/sitemap.xml"))
+        # (The sitemap is not the control here: Django's own view marks it.)
+        self.assertNotIn("X-Robots-Tag", self.client.get("/some-writer"))
