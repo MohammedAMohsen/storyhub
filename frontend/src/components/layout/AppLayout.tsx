@@ -26,12 +26,12 @@ export function AppLayout() {
     return (
       // Its own fallback: the landing page's first frame, not a content
       // skeleton that would flash light before the hero paints dark.
-      <>
-        <Suspense fallback={<LandingFallback />}>
-          <Outlet />
-        </Suspense>
-        <InstallPrompt aboveNav={false} />
-      </>
+      // No install card here: the visitor page is the invitation to read,
+      // and asking someone to install a site they have not used yet is the
+      // wrong first word. The card waits for the pages inside.
+      <Suspense fallback={<LandingFallback />}>
+        <Outlet />
+      </Suspense>
     );
   }
 

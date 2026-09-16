@@ -1,0 +1,132 @@
+/* ── the install invitation ───────────────────────────────────────────────
+   One row in the menu is allowed to be special: the one that puts StoryHub
+   on the home screen. It carries two slow lights — a tint that drifts
+   through blue, violet and rose beneath the glass, and a short arc of the
+   same colours travelling round the edge — the way a "subscribe" button
+   tells you it is the thing to press. Everything is low-opacity and slow:
+   the item should feel lit, not loud, and read the same on the light and
+   the dark surface. The global reduced-motion rule in base.css freezes it. */
+
+@property --install-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes install-drift {
+  to {
+    background-position: 100% 50%;
+  }
+}
+
+@keyframes install-orbit {
+  to {
+    --install-angle: 360deg;
+  }
+}
+
+.install-glow {
+  --install-a: #3b82f6;
+  --install-b: #8b5cf6;
+  --install-c: #f43f5e;
+  --install-tint: 0.14;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: var(--c-ink);
+}
+.dark .install-glow {
+  --install-tint: 0.2;
+}
+
+/* The tint: a long gradient, three times the row, sliding across it. */
+.install-glow::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  border-radius: inherit;
+  background: linear-gradient(
+    115deg,
+    var(--install-a),
+    var(--install-b) 35%,
+    var(--install-c) 65%,
+    var(--install-a)
+  );
+  background-size: 300% 300%;
+  opacity: var(--install-tint);
+  animation: install-drift 7s ease-in-out infinite alternate;
+}
+
+/* The edge: a conic arc masked down to a one-pixel ring, turning once
+   every few seconds. Same masking as the landing's glass frames. */
+.install-glow::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  padding: 1px;
+  background: conic-gradient(
+    from var(--install-angle),
+    transparent 0 58%,
+    var(--install-a) 70%,
+    var(--install-b) 80%,
+    var(--install-c) 88%,
+    transparent 100%
+  );
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  opacity: 0.85;
+  animation: install-orbit 4s linear infinite;
+}
+
+/* The icon takes the three colours too, so the row has one voice. */
+.install-glow svg {
+  color: var(--install-b);
+}
+
+/* ── the hint on the menu button ──────────────────────────────────────────
+   The row above lives inside a closed menu, so something outside has to say
+   "there is something in here": a dot at the corner of the avatar, in the
+   same three colours, breathing. It is gone the first time the menu is
+   opened — a hint, once, not a badge. */
+@keyframes install-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+
+.install-hint {
+  position: absolute;
+  inset-inline-end: -1px;
+  top: -1px;
+  width: 10px;
+  height: 10px;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, var(--install-a, #3b82f6), var(--install-b, #8b5cf6) 55%, var(--install-c, #f43f5e));
+  /* A ring of the page's own ground, so the dot sits beside the avatar
+     rather than on it. */
+  box-shadow: 0 0 0 2px var(--c-canvas);
+  pointer-events: none;
+}
+.install-hint::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: inherit;
+  animation: install-breathe 2.6s ease-in-out infinite;
+}

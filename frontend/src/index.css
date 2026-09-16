@@ -2,5 +2,6 @@
 @import "./styles/tokens.css";
 @import "./styles/base.css" layer(base);
 @import "./styles/landing.css";
+@import "./styles/install.css";
 
 @custom-variant dark (&:where(.dark, .dark *));

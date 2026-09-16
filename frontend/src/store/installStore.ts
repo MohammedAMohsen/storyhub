@@ -35,16 +35,18 @@ interface Persisted {
   snoozedUntil: number;
   /** Set when the app was installed from here, or seen running installed. */
   installed: boolean;
+  /** The menu was opened once, so the dot on its button has done its job. */
+  hintSeen: boolean;
 }
 
 function load(): Persisted {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return { dismissals: 0, snoozedUntil: 0, installed: false, ...JSON.parse(raw) };
+    if (raw) return { dismissals: 0, snoozedUntil: 0, installed: false, hintSeen: false, ...JSON.parse(raw) };
   } catch {
     /* private mode, blocked storage: behave as a first visit */
   }
-  return { dismissals: 0, snoozedUntil: 0, installed: false };
+  return { dismissals: 0, snoozedUntil: 0, installed: false, hintSeen: false };
 }
 
 function save(state: Persisted) {
@@ -80,9 +82,13 @@ interface InstallState {
   cardDue: boolean;
   /** The iOS instructions sheet, opened from the card or the menu. */
   iosSheetOpen: boolean;
+  /** A dot on the menu button says the menu holds the install row — until
+      the menu has been opened once. */
+  hintDue: boolean;
   install: () => Promise<void>;
   dismissCard: () => void;
   openIosSheet: (open: boolean) => void;
+  menuOpened: () => void;
 }
 
 let deferredPrompt: BeforeInstallPromptEvent | null = null;
@@ -101,7 +107,7 @@ export const useInstallStore = create<InstallState>((set, get) => {
   // production bundle with the DEV flag.
   const preview = import.meta.env.DEV ? new URLSearchParams(location.search).get("install") : null;
   if (preview === "reset") {
-    save({ dismissals: 0, snoozedUntil: 0, installed: false });
+    save({ dismissals: 0, snoozedUntil: 0, installed: false, hintSeen: false });
     Object.assign(persisted, load());
   }
 
@@ -122,13 +128,13 @@ export const useInstallStore = create<InstallState>((set, get) => {
     // stale, and the offer is open again.
     if (load().installed) save({ ...load(), installed: false });
     set({ method: "prompt", available: true });
-    set({ cardDue: due() });
+    set({ cardDue: due(), hintDue: !load().hintSeen });
   });
 
   window.addEventListener("appinstalled", () => {
     deferredPrompt = null;
     save({ ...load(), installed: true });
-    set({ available: false, cardDue: false, method: "none" });
+    set({ available: false, cardDue: false, hintDue: false, method: "none" });
   });
 
   const initialAvailable = (ios || preview === "android") && !installed;
@@ -136,6 +142,7 @@ export const useInstallStore = create<InstallState>((set, get) => {
     method: !installed && ios ? "ios" : initialAvailable ? "prompt" : "none",
     available: initialAvailable,
     cardDue: initialAvailable && Date.now() >= persisted.snoozedUntil,
+    hintDue: initialAvailable && !persisted.hintSeen,
     iosSheetOpen: false,
 
     install: async () => {
@@ -152,7 +159,7 @@ export const useInstallStore = create<InstallState>((set, get) => {
       const { outcome } = await event.userChoice;
       if (outcome === "accepted") {
         save({ ...load(), installed: true });
-        set({ available: false, cardDue: false, method: "none" });
+        set({ available: false, cardDue: false, hintDue: false, method: "none" });
       } else {
         // The system sheet was refused: same as waving the card away.
         get().dismissCard();
@@ -169,5 +176,11 @@ export const useInstallStore = create<InstallState>((set, get) => {
     },
 
     openIosSheet: (open) => set({ iosSheetOpen: open }),
+
+    menuOpened: () => {
+      if (!get().hintDue) return;
+      save({ ...load(), hintSeen: true });
+      set({ hintDue: false });
+    },
   };
 });

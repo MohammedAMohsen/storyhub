@@ -62,7 +62,9 @@ export function TopBar() {
   const setThemeMode = useThemeStore((s) => s.setMode);
   const { data: unread } = useNotificationsCount();
   const installAvailable = useInstallStore((s) => s.available);
+  const installHint = useInstallStore((s) => s.hintDue);
   const install = useInstallStore((s) => s.install);
+  const menuOpened = useInstallStore((s) => s.menuOpened);
   const [query, setQuery] = useState(searchParams.get("q") ?? searchParams.get("search") ?? "");
 
   const activeLanguage = i18n.resolvedLanguage ?? "en";
@@ -151,10 +153,10 @@ export function TopBar() {
 
         {/* One trigger in both states, so the header does not rearrange itself
             the moment someone signs in. */}
-        <Menu>
+        <Menu onOpenChange={(open) => open && menuOpened()}>
           <MenuTrigger
             aria-label={t("nav.settings")}
-            className="flex size-9 items-center justify-center rounded-full transition-transform duration-150 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            className="relative flex size-9 items-center justify-center rounded-full transition-transform duration-150 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             <Avatar
               src={isAuthenticated ? user?.avatar : null}
@@ -162,6 +164,9 @@ export function TopBar() {
               size="md"
               className="size-9"
             />
+            {/* "Something in here": the install row's colours, at the corner,
+                until the menu has been opened once. */}
+            {installHint && <span aria-hidden="true" className="install-hint" />}
           </MenuTrigger>
 
           <MenuContent className="w-64">
@@ -235,7 +240,7 @@ export function TopBar() {
             {/* The standing way in, for whoever waved the card away: shown
                 only while the device can install and has not. */}
             {installAvailable && (
-              <MenuItem onSelect={() => void install()}>
+              <MenuItem onSelect={() => void install()} className="install-glow">
                 <Download size={16} aria-hidden="true" />
                 {t("install.menu")}
               </MenuItem>
