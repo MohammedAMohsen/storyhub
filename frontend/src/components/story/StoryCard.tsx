@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
-import { excerpt, hasMoreThanExcerpt, readTimeMinutes, relativeTime } from "@/lib/format";
+import { excerpt, fullDate, hasMoreThanExcerpt, readTimeMinutes, relativeTimeCompact } from "@/lib/format";
 import { mediaUrl } from "@/lib/media";
 import { useProfileLink } from "@/lib/profileLink";
 import { useCategoryLabel } from "@/lib/categoryLabel";
@@ -77,43 +77,59 @@ export function StoryCard({ story, showStatus }: StoryCardProps) {
     <article className="rounded-lg border border-border bg-surface p-4 transition-colors duration-150 hover:border-border-strong">
       {/* No stretched overlay link. One covering the whole card is what made the
           author link open the story and swallowed the actions menu entirely. */}
-      <header className="mb-3 flex items-center gap-2">
-        <Link
-          to={profileLink(story.username)}
-          className="flex min-w-0 items-center gap-2 transition-colors duration-150 hover:text-accent"
-        >
+      {/* The byline is two lines beside the picture — who, then when and for
+          whom — like every feed people already read. The age sits here with
+          the audience mark, not in the footer: "20h" is a fact about the
+          writer's act of publishing, and moving it up leaves the footer one
+          short label and the actions, with room for both on a phone. */}
+      <header className="mb-3 flex items-center gap-2.5">
+        <Link to={profileLink(story.username)} tabIndex={-1} className="shrink-0">
           <Avatar
             src={story.avatar}
             name={story.full_name}
             size="sm"
             verified={story.is_verified}
           />
-          <span className="truncate text-body-sm font-semibold text-ink">
-            <bdi>{story.full_name}</bdi>
-          </span>
         </Link>
-        <VisibilityMark visibility={story.visibility} />
-        {!isOwn && (
-          <>
-            <span aria-hidden="true" className="text-ink-muted">
-              ·
-            </span>
-            <FollowButton
-              username={story.username}
-              isFollowing={story.is_following}
-              appearance="inline"
-            />
-          </>
-        )}
 
-        {showStatus && story.status !== "Published" && (
-          <Chip variant="outline" className="ms-1 shrink-0">
-            {t(`story.status.${story.status.toLowerCase()}`)}
-          </Chip>
-        )}
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2">
+            <Link
+              to={profileLink(story.username)}
+              className="min-w-0 truncate text-body-sm font-semibold text-ink transition-colors duration-150 hover:text-accent"
+            >
+              <bdi>{story.full_name}</bdi>
+            </Link>
+            {!isOwn && (
+              <>
+                <span aria-hidden="true" className="text-ink-muted">
+                  ·
+                </span>
+                <FollowButton
+                  username={story.username}
+                  isFollowing={story.is_following}
+                  appearance="inline"
+                />
+              </>
+            )}
+            {showStatus && story.status !== "Published" && (
+              <Chip variant="outline" className="shrink-0">
+                {t(`story.status.${story.status.toLowerCase()}`)}
+              </Chip>
+            )}
+          </div>
+
+          <div className="mt-0.5 flex items-center gap-1.5 text-caption text-ink-muted">
+            <time dateTime={story.created_at} title={fullDate(story.created_at)}>
+              {relativeTimeCompact(story.created_at)}
+            </time>
+            <span aria-hidden="true">·</span>
+            <VisibilityMark visibility={story.visibility} size={13} className="bg-transparent p-0" />
+          </div>
+        </div>
 
         {isOwn && (
-          <div className="-me-1.5 ms-auto shrink-0">
+          <div className="-me-1.5 shrink-0">
             <Menu>
               <MenuTrigger asChild>
                 <IconButton label={t("story.moreActions")} size="sm">
@@ -206,15 +222,10 @@ export function StoryCard({ story, showStatus }: StoryCardProps) {
       </div>
 
       {/* Full card width, so the action row lands in the same place whether or
-          not the story has a cover. */}
+          not the story has a cover. One label at the start, the actions at the
+          end: nothing here can wrap. */}
       <footer className="mt-3 flex items-center gap-2">
-        <time dateTime={story.created_at} className="text-caption text-ink-muted">
-          {relativeTime(story.created_at)}
-        </time>
-        <span aria-hidden="true" className="text-caption text-ink-muted">
-          ·
-        </span>
-        <span className="text-caption text-ink-muted">
+        <span className="shrink-0 text-caption text-ink-muted">
           {t("common.minRead", { count: readTimeMinutes(story.content) })}
         </span>
 

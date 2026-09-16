@@ -72,6 +72,28 @@ export function relativeTime(iso: string): string {
   return formatDistanceToNow(new Date(iso), { addSuffix: true, locale: activeLocale() });
 }
 
+/**
+ * The same age as a few characters — "20h", "3d", "2w" — for places that
+ * have no room for a sentence: a story card's byline on a phone. The unit
+ * words are translated ("20 س"), the digits are the interface's own. Under a
+ * minute reads "now"; a year and more is counted in years.
+ */
+export function relativeTimeCompact(iso: string): string {
+  const seconds = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
+  const scale: [number, string][] = [
+    [365 * 86400, "years"],
+    [30 * 86400, "months"],
+    [7 * 86400, "weeks"],
+    [86400, "days"],
+    [3600, "hours"],
+    [60, "minutes"],
+  ];
+  for (const [size, unit] of scale) {
+    if (seconds >= size) return i18n.t(`common.ago.${unit}`, { count: Math.floor(seconds / size) });
+  }
+  return i18n.t("common.ago.now");
+}
+
 export function shortDate(iso: string): string {
   return format(new Date(iso), "d MMM", { locale: activeLocale() });
 }

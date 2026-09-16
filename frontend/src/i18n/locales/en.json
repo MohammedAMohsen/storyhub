@@ -51,7 +51,16 @@
     "themeLight": "Light",
     "themeDark": "Dark",
     "themeSystem": "System",
-    "viewImage": "View image"
+    "viewImage": "View image",
+    "ago": {
+      "now": "now",
+      "minutes": "{{count}}m",
+      "hours": "{{count}}h",
+      "days": "{{count}}d",
+      "weeks": "{{count}}w",
+      "months": "{{count}}mo",
+      "years": "{{count}}y"
+    }
   },
   "story": {
     "follow": "Follow",

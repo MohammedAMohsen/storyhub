@@ -51,7 +51,16 @@
     "themeLight": "فاتح",
     "themeDark": "داكن",
     "themeSystem": "تلقائي",
-    "viewImage": "عرض الصورة"
+    "viewImage": "عرض الصورة",
+    "ago": {
+      "now": "الآن",
+      "minutes": "{{count}} د",
+      "hours": "{{count}} س",
+      "days": "{{count}} ي",
+      "weeks": "{{count}} أ",
+      "months": "{{count}} ش",
+      "years": "{{count}} سنة"
+    }
   },
   "story": {
     "follow": "متابعة",
