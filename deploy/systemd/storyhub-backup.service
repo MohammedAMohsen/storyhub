@@ -1,0 +1,14 @@
+[Unit]
+Description=StoryHub nightly backup (database dump + off-server copy)
+After=postgresql.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=storyhub
+Group=storyhub
+ExecStart=/usr/bin/bash /srv/storyhub/app/deploy/backup.sh
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ReadWritePaths=/srv/storyhub
