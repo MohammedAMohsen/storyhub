@@ -95,7 +95,17 @@ export const useInstallStore = create<InstallState>((set, get) => {
     save(persisted);
   }
 
-  const ios = isIOS() && !standalone;
+  // Development only: `?install=ios`, `?install=android` or `?install=reset`
+  // on any page forces that platform's view (or clears the snooze), so the
+  // card and the iOS sheet can be reviewed on a laptop. Stripped from the
+  // production bundle with the DEV flag.
+  const preview = import.meta.env.DEV ? new URLSearchParams(location.search).get("install") : null;
+  if (preview === "reset") {
+    save({ dismissals: 0, snoozedUntil: 0, installed: false });
+    Object.assign(persisted, load());
+  }
+
+  const ios = (isIOS() && !standalone) || preview === "ios";
   const installed = persisted.installed || standalone;
 
   function due(): boolean {
@@ -107,7 +117,10 @@ export const useInstallStore = create<InstallState>((set, get) => {
   window.addEventListener("beforeinstallprompt", (event) => {
     event.preventDefault();
     deferredPrompt = event as BeforeInstallPromptEvent;
-    if (load().installed) return;
+    // Chromium fires this only while the app is *not* installed — so if we
+    // remembered an install (since removed by the reader), that memory is
+    // stale, and the offer is open again.
+    if (load().installed) save({ ...load(), installed: false });
     set({ method: "prompt", available: true });
     set({ cardDue: due() });
   });
@@ -118,9 +131,9 @@ export const useInstallStore = create<InstallState>((set, get) => {
     set({ available: false, cardDue: false, method: "none" });
   });
 
-  const initialAvailable = ios && !installed;
+  const initialAvailable = (ios || preview === "android") && !installed;
   return {
-    method: ios && !installed ? "ios" : "none",
+    method: !installed && ios ? "ios" : initialAvailable ? "prompt" : "none",
     available: initialAvailable,
     cardDue: initialAvailable && Date.now() >= persisted.snoozedUntil,
     iosSheetOpen: false,

@@ -14,7 +14,8 @@ export default defineConfig({
     // cannot honestly promise.
     VitePWA({
       registerType: "autoUpdate",
-      includeAssets: ["favicon.svg", "favicon-32.png", "apple-touch-icon.png", "og-image.jpg"],
+      // Not og-image.jpg: messengers fetch it, the app never does.
+      includeAssets: ["favicon.svg", "favicon-32.png", "apple-touch-icon.png"],
       manifest: {
         name: "StoryHub",
         short_name: "StoryHub",
@@ -41,7 +42,7 @@ export default defineConfig({
         // per-page <head> into that file, and a deploy must reach everyone
         // at once. The runtime rule below keeps a copy only as the answer
         // for a request that fails.
-        globIgnores: ["**/index.html"],
+        globIgnores: ["**/index.html", "**/og-image.jpg"],
         navigateFallback: null,
         runtimeCaching: [
           {
@@ -60,6 +61,10 @@ export default defineConfig({
         ],
         // /api and /auth match nothing above, so they are never cached.
       },
+      // Manifest and worker in `npm run dev` too, or Chromium never fires
+      // beforeinstallprompt on localhost and the install card cannot be
+      // seen before a deploy. `type: module` is what the dev worker needs.
+      devOptions: { enabled: true, type: "module" },
     }),
   ],
   resolve: {
