@@ -113,6 +113,14 @@ def _plain(request, *, noindex):
 
 @require_GET
 @cache_control(no_cache=True)
+def home_shell(request):
+    """The front door. Nginx serves it from disk itself; this is the answer
+    if `/` ever reaches Django — it must never be a 404."""
+    return _plain(request, noindex=False)
+
+
+@require_GET
+@cache_control(no_cache=True)
 def story_shell(request, slug):
     story = (
         Story.objects.visible_to(None)

@@ -542,3 +542,5 @@ class ShellTests(TestCase):
         self.assertIn("front door", body)
         self.assertNotIn("noindex", body)
         self.assertEqual(self.client.get("/story/does-not-exist").status_code, 200)
+        # The front door must never 404 if Nginx hands it over.
+        self.assertIn("front door", self.client.get("/").content.decode())

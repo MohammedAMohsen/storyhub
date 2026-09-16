@@ -7,7 +7,7 @@ from django.conf.urls.static import static
 from rest_framework.routers import DefaultRouter
 from apps.accounts.views import CustomUserViewSet, ThrottledTokenObtainPairView
 from config.sitemaps import SITEMAPS
-from config.shell import story_shell, writer_shell
+from config.shell import home_shell, story_shell, writer_shell
 from drf_spectacular.views import SpectacularAPIView, SpectacularRedocView, SpectacularSwaggerView
 
 
@@ -42,6 +42,7 @@ urlpatterns = [
 # database. Nginx sends every path that is not a file here; these two come
 # after everything else so the API, the admin and the sitemap keep winning.
 urlpatterns += [
+    re_path(r'^$', home_shell, name='home-shell'),
     re_path(r'^story/(?P<slug>[^/]+)/?$', story_shell, name='story-shell'),
     re_path(r'^(?P<username>[^/]+)/?$', writer_shell, name='writer-shell'),
 ]
