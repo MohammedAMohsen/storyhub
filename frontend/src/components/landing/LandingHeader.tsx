@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { Languages, Moon, Sun } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
-import { Logo } from "@/components/ui";
+import { Logo, LogoMark } from "@/components/ui";
 import { useThemeStore } from "@/store/themeStore";
 
 const LIFT_AT = 24;
@@ -56,14 +56,19 @@ export function LandingHeader() {
             window.scrollTo({ top: 0, behavior: "smooth" });
           }}
           className={cn(
-            "transition-opacity duration-300 ease-out",
+            "shrink-0 transition-opacity duration-300 ease-out",
             lifted ? "opacity-100" : "pointer-events-none opacity-0"
           )}
         >
-          <Logo />
+          {/* The mark alone on a phone: with Log in and Sign up both in the
+              row there is no room for the wordmark once the header lifts. */}
+          <LogoMark className="sm:hidden" />
+          <Logo className="hidden sm:inline-flex" />
         </Link>
 
-        <div className="flex items-center gap-1 sm:gap-2">
+        {/* Nothing here may wrap: on a narrow phone the row is tight and a
+            label broken over two lines is worse than a smaller gap. */}
+        <div className="flex shrink-0 items-center gap-1 whitespace-nowrap sm:gap-2">
           <button
             type="button"
             onClick={() => void i18n.changeLanguage(nextLanguage)}
@@ -99,7 +104,7 @@ export function LandingHeader() {
           <Link
             to="/login"
             className={cn(
-              "inline-flex h-9 items-center rounded-full px-2.5 text-label transition-colors duration-150 sm:px-4",
+              "inline-flex h-9 shrink-0 items-center rounded-full px-2.5 text-label transition-colors duration-150 sm:px-4",
               quiet
             )}
           >
@@ -108,7 +113,7 @@ export function LandingHeader() {
 
           <Link
             to="/signup"
-            className="inline-flex h-9 items-center rounded-full bg-accent-solid px-4 text-label text-on-accent-solid transition-[filter,box-shadow] duration-200 hover:brightness-110 hover:shadow-[0_0_24px_-4px_var(--c-accent)]"
+            className="inline-flex h-9 shrink-0 items-center rounded-full bg-accent-solid px-4 text-label text-on-accent-solid transition-[filter,box-shadow] duration-200 hover:brightness-110 hover:shadow-[0_0_24px_-4px_var(--c-accent)]"
           >
             {t("nav.signup")}
           </Link>
