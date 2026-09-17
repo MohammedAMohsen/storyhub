@@ -2,7 +2,14 @@
 <html lang="en" dir="ltr">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- viewport-fit=cover: draw to the edges of the screen. Android will not
+         paint a web page under its gesture bar unless the page asks — without
+         this the installed app got a full-height blank band under the bottom
+         nav on gesture phones, where a native app extends its bar beneath the
+         little line. The nav pads itself by env(safe-area-inset-bottom); body
+         carries the same insets for pages without a nav, and the side ones
+         for a notch in landscape. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <!-- The surface colour, not the canvas: the browser paints its own bars
          with this, and in the installed app the system's status bar and
          gesture bar sit against our top bar and bottom nav — both surface

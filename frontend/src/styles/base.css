@@ -12,6 +12,12 @@ body {
   background-color: var(--c-canvas);
   color: var(--c-ink);
   overflow-x: clip;
+  /* The screen's safe areas (viewport-fit=cover in index.html): the gesture
+     line at the bottom, a notch at the sides in landscape. Fixed bars carry
+     their own; this keeps flowing content clear of them. */
+  padding-bottom: env(safe-area-inset-bottom);
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   transition: background-color var(--duration-slow) var(--ease-out),
