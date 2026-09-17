@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { PageMeta } from "@/components/PageMeta";
 import { LandingHeader } from "@/components/landing/LandingHeader";
@@ -9,6 +10,7 @@ import { AfterPublish } from "@/components/landing/AfterPublish";
 import { WriterProfile } from "@/components/landing/WriterProfile";
 import { ClosingSection } from "@/components/landing/ClosingSection";
 import { SectionRail, type RailSection } from "@/components/landing/SectionRail";
+import { useThemeStore } from "@/store/themeStore";
 
 const SHEET_ID = "landing-sheet";
 
@@ -50,6 +52,14 @@ const SECTIONS: RailSection[] = [
  * over the hero from the very first frame.
  */
 export function Landing() {
+  // The bars around the page take the deep panel's tone while the visitor
+  // page is up, and the surface again the moment it is left.
+  const setChrome = useThemeStore((s) => s.setChrome);
+  useEffect(() => {
+    setChrome("panel");
+    return () => setChrome("surface");
+  }, [setChrome]);
+
   const { t } = useTranslation();
 
   return (
