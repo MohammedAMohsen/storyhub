@@ -93,10 +93,13 @@ export function LandingHeader() {
             )}
           </button>
 
+          {/* On every width: someone coming back on a phone wants in, not
+              a sign-up button. Narrower padding there, so it and Sign up
+              share the space with the two icons. */}
           <Link
             to="/login"
             className={cn(
-              "hidden h-9 items-center rounded-full px-4 text-label transition-colors duration-150 sm:inline-flex",
+              "inline-flex h-9 items-center rounded-full px-2.5 text-label transition-colors duration-150 sm:px-4",
               quiet
             )}
           >

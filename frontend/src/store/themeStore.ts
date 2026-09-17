@@ -17,10 +17,13 @@ function resolve(mode: ThemeMode): ResolvedTheme {
 
 function apply(resolved: ResolvedTheme) {
   document.documentElement.classList.toggle("dark", resolved === "dark");
-  // Keeps the browser chrome (mobile address bar) in step with the page.
+  // Keeps the browser chrome (mobile address bar, and the installed app's
+  // status and gesture bars) in step with the page. The surface colour, not
+  // the canvas: those bars sit against our top bar and bottom nav, which are
+  // surface coloured — a different tone read as a band under the nav.
   document
     .querySelector('meta[name="theme-color"]')
-    ?.setAttribute("content", resolved === "dark" ? "#0d1113" : "#f2f5f6");
+    ?.setAttribute("content", resolved === "dark" ? "#151b1e" : "#ffffff");
 }
 
 interface ThemeState {

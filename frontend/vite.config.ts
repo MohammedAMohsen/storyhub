@@ -24,9 +24,12 @@ export default defineConfig({
         start_url: "/",
         scope: "/",
         display: "standalone",
-        // The launcher tile and the splash are the deep plane, not white.
+        // The splash is the deep plane; the bars the system paints around the
+        // running app take the surface colour, like our own top bar and
+        // bottom nav (the page's meta theme-color, which the app keeps in step
+        // with the theme, takes over once it has loaded).
         background_color: "#0d1113",
-        theme_color: "#0d1113",
+        theme_color: "#151b1e",
         lang: "en",
         categories: ["social", "books", "news"],
         icons: [

@@ -3,7 +3,11 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#f2f5f6" />
+    <!-- The surface colour, not the canvas: the browser paints its own bars
+         with this, and in the installed app the system's status bar and
+         gesture bar sit against our top bar and bottom nav — both surface
+         coloured — so the two must match or a band shows between them. -->
+    <meta name="theme-color" content="#ffffff" />
     <!-- The mark alone, no tile: the SVG follows the browser's light or dark
          theme so the bars keep their contrast on either tab strip. The PNG is
          for Safari, which does not take an SVG icon and is listed first so
@@ -61,7 +65,7 @@
             document.documentElement.classList.add("dark");
             document
               .querySelector('meta[name="theme-color"]')
-              .setAttribute("content", "#0d1113");
+              .setAttribute("content", "#151b1e");
           }
           var lang = localStorage.getItem("storyhub-language");
           if (lang === "ar") {
