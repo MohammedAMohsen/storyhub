@@ -64,7 +64,9 @@ export default defineConfig({
       // Manifest and worker in `npm run dev` too, or Chromium never fires
       // beforeinstallprompt on localhost and the install card cannot be
       // seen before a deploy. `type: module` is what the dev worker needs.
-      devOptions: { enabled: true, type: "module" },
+      // suppressWarnings: in dev nothing is bundled, so the precache glob
+      // matches no files — expected, and the warning said so on every start.
+      devOptions: { enabled: true, type: "module", suppressWarnings: true },
     }),
   ],
   resolve: {
