@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { HelpCircle } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Logo } from "@/components/ui/Logo";
+import { useChrome } from "@/store/themeStore";
 import { AuthPanel } from "./AuthPanel";
 import { feedPath } from "@/lib/paths";
 
@@ -18,6 +19,8 @@ export function AuthLayout({
   footer?: ReactNode;
 }) {
   const { t } = useTranslation();
+  // No top bar here: the page starts on the bare canvas, and so do the bars.
+  useChrome("canvas");
 
   return (
     <div className="flex min-h-screen bg-canvas text-ink">

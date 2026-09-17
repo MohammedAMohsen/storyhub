@@ -6,6 +6,7 @@ import { MobileNav } from "./MobileNav";
 import { NotificationsPanel } from "./NotificationsPanel";
 import { RouteFallback } from "@/components/RouteFallback";
 import { useVisitorLanding } from "@/components/landing/visitorLanding";
+import { useChrome } from "@/store/themeStore";
 import { LandingFallback } from "@/components/landing/LandingFallback";
 import { InstallPrompt } from "@/components/InstallPrompt";
 
@@ -21,6 +22,8 @@ export function AppLayout() {
   // of this layout keeps the rail and the notifications panel mounted, so
   // signing in swaps the page without rebuilding the whole application.
   const visitorLanding = useVisitorLanding();
+  // Top bar and bottom nav are surface coloured; so are the bars around them.
+  useChrome("surface");
 
   if (visitorLanding) {
     return (

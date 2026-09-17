@@ -53,7 +53,8 @@ const SECTIONS: RailSection[] = [
  */
 export function Landing() {
   // The bars around the page take the deep panel's tone while the visitor
-  // page is up, and the surface again the moment it is left.
+  // page is up; the surface again the moment it is left (the layout around
+  // it does not remount, so this one restores it itself).
   const setChrome = useThemeStore((s) => s.setChrome);
   useEffect(() => {
     setChrome("panel");

@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { create } from "zustand";
 
 export type ThemeMode = "light" | "dark" | "system";
@@ -5,11 +6,14 @@ type ResolvedTheme = "light" | "dark";
 
 /** What the browser's own bars (and the installed app's status and gesture
     bars) sit against: the surface, on every application page with a top bar
-    and a bottom nav; the deep panel, on the visitor page, whose header is
-    transparent over it. A bar in the wrong tone reads as a line. */
-export type Chrome = "surface" | "panel";
+    and a bottom nav; the bare canvas on the sign-in pages, which have
+    neither; the deep panel on the visitor page, whose header is transparent
+    over it. A bar in the wrong tone reads as a line. Each layout declares
+    its own with `useChrome`. */
+export type Chrome = "surface" | "canvas" | "panel";
 const CHROME_COLOR: Record<Chrome, Record<ResolvedTheme, string>> = {
   surface: { light: "#ffffff", dark: "#151b1e" },
+  canvas: { light: "#f2f5f6", dark: "#0d1113" },
   panel: { light: "#17272b", dark: "#070e10" },
 };
 
@@ -73,3 +77,12 @@ export const useThemeStore = create<ThemeState>((set, get) => {
     },
   };
 });
+
+/** Declared by a layout for as long as it is mounted; the next layout
+    declares its own. */
+export function useChrome(chrome: Chrome) {
+  const setChrome = useThemeStore((s) => s.setChrome);
+  useEffect(() => {
+    setChrome(chrome);
+  }, [chrome, setChrome]);
+}
