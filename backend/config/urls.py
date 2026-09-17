@@ -7,7 +7,7 @@ from django.conf.urls.static import static
 from rest_framework.routers import DefaultRouter
 from apps.accounts.views import CustomUserViewSet, ThrottledTokenObtainPairView
 from config.sitemaps import SITEMAPS
-from config.shell import home_shell, story_shell, writer_shell
+from config.shell import app_shell, home_shell, story_shell, writer_shell
 from drf_spectacular.views import SpectacularAPIView, SpectacularRedocView, SpectacularSwaggerView
 
 
@@ -38,16 +38,22 @@ urlpatterns = [
     
 ]
 
-# The application shell for the pages whose head depends on what is in the
-# database. Nginx sends every path that is not a file here; these two come
-# after everything else so the API, the admin and the sitemap keep winning.
+urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+
+# The application shell. Nginx sends every path that is not a file here, so
+# these come after everything else — the API, the admin, the sitemap and, in
+# development, media all keep winning. Two pages get a head of their own;
+# every other path gets the shell unchanged and the router decides. The last
+# line is the one that matters most: without it, any page whose address has
+# more than one segment — /activate/<uid>/<token>, /reset-password/…,
+# /confirm-email/…, /write/<slug> — was a Django 404, and nobody could
+# activate an account from the mail we had just sent them.
 urlpatterns += [
     re_path(r'^$', home_shell, name='home-shell'),
     re_path(r'^story/(?P<slug>[^/]+)/?$', story_shell, name='story-shell'),
     re_path(r'^(?P<username>[^/]+)/?$', writer_shell, name='writer-shell'),
+    re_path(r'^(?!api/|auth/|admin/|media/|static/).*$', app_shell, name='app-shell'),
 ]
-
-urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
 
 # Silk-Profiling & Inspection — development only, matching INSTALLED_APPS.
 if settings.DEBUG:

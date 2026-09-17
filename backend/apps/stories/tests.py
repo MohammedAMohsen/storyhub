@@ -545,6 +545,17 @@ class ShellTests(TestCase):
         self.assertIn("front door", body)
         self.assertNotIn("noindex", body)
         self.assertEqual(self.client.get("/story/does-not-exist").status_code, 200)
+
+    def test_deeper_application_routes_get_the_shell_too(self):
+        # The links in our own mail: more than one segment, and they must
+        # never be a Django 404.
+        for path in ("/activate/MTY/abc-def", "/reset-password/MTY/abc", "/confirm-email/MTY/abc", "/write/some-slug"):
+            with self.subTest(path=path):
+                response = self.client.get(path)
+                self.assertEqual(response.status_code, 200)
+                self.assertIn('<div id="root"></div>', response.content.decode())
+        # But not the API: an unknown endpoint stays a real 404.
+        self.assertEqual(self.client.get("/api/does-not-exist/").status_code, 404)
         # The front door must never 404 if Nginx hands it over.
         self.assertIn("front door", self.client.get("/").content.decode())
 

@@ -121,6 +121,15 @@ def home_shell(request):
 
 @require_GET
 @cache_control(no_cache=True)
+def app_shell(request):
+    """Any other page of the application — the activation and reset links
+    from our own mail, the editor, settings. The shell as shipped; the
+    router reads the address."""
+    return _plain(request, noindex=False)
+
+
+@require_GET
+@cache_control(no_cache=True)
 def story_shell(request, slug):
     story = (
         Story.objects.visible_to(None)

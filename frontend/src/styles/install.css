@@ -28,18 +28,26 @@
   }
 }
 
+/* Four colours of one weight. The first cut used the brand accent itself
+   as one of them; on the light surface it is far darker than its three
+   neighbours, so the gradient read as a single dark smear at one end of
+   the row rather than a light moving through it. */
 .install-glow {
-  --install-a: var(--c-accent);
-  --install-b: #4cc7cc;
+  --install-a: #3fb8bd;
+  --install-b: #62d3d6;
   --install-c: #7fdcb4;
-  --install-d: #6fb1f0;
-  --install-tint: 0.16;
+  --install-d: #7bb9f2;
+  --install-tint: 0.22;
   position: relative;
   isolation: isolate;
   overflow: hidden;
   color: var(--c-ink);
 }
 .dark .install-glow {
+  --install-a: #4cc7cc;
+  --install-b: #8ae6e9;
+  --install-c: #8fe4c0;
+  --install-d: #8ac4f5;
   --install-tint: 0.2;
 }
 
@@ -75,7 +83,7 @@
   background: conic-gradient(
     from var(--install-angle),
     transparent 0 58%,
-    var(--install-b) 70%,
+    var(--install-a) 70%,
     var(--install-c) 80%,
     var(--install-d) 88%,
     transparent 100%
@@ -121,7 +129,7 @@
   width: 10px;
   height: 10px;
   border-radius: 9999px;
-  background: linear-gradient(135deg, var(--c-accent), #4cc7cc 50%, #7fdcb4);
+  background: linear-gradient(135deg, #3fb8bd, #62d3d6 50%, #7fdcb4);
   /* A ring of the page's own ground, so the dot sits beside the avatar
      rather than on it. */
   box-shadow: 0 0 0 2px var(--c-canvas);
