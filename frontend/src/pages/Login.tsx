@@ -4,7 +4,6 @@ import { useTranslation } from "react-i18next";
 import { api } from "@/lib/api";
 import { completeLogin } from "@/lib/auth";
 import { AuthLayout } from "@/components/auth/AuthLayout";
-import { AuthDivider } from "@/components/auth/AuthDivider";
 import { GoogleAuthButton } from "@/components/auth/GoogleAuthButton";
 import { PasswordInput } from "@/components/auth/PasswordInput";
 import { Button, Field, Input } from "@/components/ui";
@@ -85,7 +84,6 @@ export function Login() {
       <PageMeta title={t("auth.loginCta")} noIndex />
 
       <GoogleAuthButton onCredential={handleGoogle} disabled={loading} />
-      <AuthDivider />
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <FormError message={error} />

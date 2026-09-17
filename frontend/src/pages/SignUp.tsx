@@ -5,7 +5,6 @@ import { useTranslation } from "react-i18next";
 import { api } from "@/lib/api";
 import { completeLogin } from "@/lib/auth";
 import { AuthLayout } from "@/components/auth/AuthLayout";
-import { AuthDivider } from "@/components/auth/AuthDivider";
 import { AuthStatus } from "@/components/auth/AuthStatus";
 import { FormError } from "@/components/auth/FormError";
 import { GoogleAuthButton } from "@/components/auth/GoogleAuthButton";
@@ -126,7 +125,6 @@ export function SignUp() {
       <PageMeta title={t("auth.signupCta")} noIndex />
 
       <GoogleAuthButton onCredential={handleGoogle} disabled={loading} />
-      <AuthDivider />
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <FormError message={errors.detail ?? errors.non_field_errors} />
