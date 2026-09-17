@@ -18,7 +18,10 @@
 
 @keyframes install-drift {
   to {
-    background-position: 100% 50%;
+    background-position:
+      100% 50%,
+      0 0,
+      0 0;
   }
 }
 
@@ -37,7 +40,7 @@
   --install-b: #62d3d6;
   --install-c: #7fdcb4;
   --install-d: #7bb9f2;
-  --install-tint: 0.22;
+  --install-ground: var(--c-surface);
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -48,56 +51,51 @@
   --install-b: #8ae6e9;
   --install-c: #8fe4c0;
   --install-d: #8ac4f5;
-  --install-tint: 0.2;
+}
+/* The ground under the tint follows the row's highlight, as the plain rows do. */
+.install-glow[data-highlighted] {
+  --install-ground: var(--c-surface-subtle);
 }
 
-/* The tint: a long gradient, three times the row, sliding across it. */
+/* One pseudo-element, three background layers, no masks — the first cut
+   drew the edge with `mask-composite: exclude`, and the production
+   minifier dropped that declaration and reordered its prefixed twin ahead
+   of the `mask` shorthand, which reset it: the whole conic gradient showed
+   as a rotating wedge. Development served the CSS as written, so it looked
+   right there and wrong on the site. Now, bottom to top: the conic arc on
+   the border box (visible only in the one-pixel border), an opaque coat of
+   the row's own ground on the padding box that hides the rest of it, and
+   the drifting tint on top, at low alpha, three times the row's width. */
 .install-glow::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -2;
-  border-radius: inherit;
-  background: linear-gradient(
-    115deg,
-    var(--install-a),
-    var(--install-b) 30%,
-    var(--install-c) 55%,
-    var(--install-d) 78%,
-    var(--install-a)
-  );
-  background-size: 300% 300%;
-  opacity: var(--install-tint);
-  animation: install-drift 7s ease-in-out infinite alternate;
-}
-
-/* The edge: a conic arc masked down to a one-pixel ring, turning once
-   every few seconds. Same masking as the landing's glass frames. */
-.install-glow::after {
   content: "";
   position: absolute;
   inset: 0;
   z-index: -1;
   border-radius: inherit;
-  padding: 1px;
-  background: conic-gradient(
-    from var(--install-angle),
-    transparent 0 58%,
-    var(--install-a) 70%,
-    var(--install-c) 80%,
-    var(--install-d) 88%,
-    transparent 100%
-  );
-  mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  mask-composite: exclude;
-  -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  opacity: 0.85;
-  animation: install-orbit 4s linear infinite;
+  border: 1px solid transparent;
+  background:
+    linear-gradient(
+        115deg,
+        color-mix(in srgb, var(--install-a) 22%, transparent),
+        color-mix(in srgb, var(--install-b) 22%, transparent) 30%,
+        color-mix(in srgb, var(--install-c) 22%, transparent) 55%,
+        color-mix(in srgb, var(--install-d) 22%, transparent) 78%,
+        color-mix(in srgb, var(--install-a) 22%, transparent)
+      )
+      0% 50% / 300% 300% padding-box,
+    linear-gradient(var(--install-ground), var(--install-ground)) padding-box,
+    conic-gradient(
+        from var(--install-angle),
+        transparent 0 58%,
+        var(--install-a) 70%,
+        var(--install-c) 80%,
+        var(--install-d) 88%,
+        transparent 100%
+      )
+      border-box;
+  animation:
+    install-drift 7s ease-in-out infinite alternate,
+    install-orbit 4s linear infinite;
 }
 
 /* The icon in the brand accent, so the row has one voice. */
