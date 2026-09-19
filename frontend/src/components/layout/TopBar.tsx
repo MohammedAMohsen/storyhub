@@ -95,7 +95,11 @@ export function TopBar() {
           className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-ink-muted"
         />
         <input
-          dir="auto"
+          // `auto` only once there is text to read a direction from. Empty,
+          // Chrome resolved it to LTR while the page was RTL: the start
+          // padding went to the left and the Arabic placeholder slid under
+          // the icon on the right — visible only where the field is narrow.
+          dir={query ? "auto" : undefined}
           type="search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
