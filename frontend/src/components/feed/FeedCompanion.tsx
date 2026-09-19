@@ -188,7 +188,11 @@ export function FeedCompanion({ stories, className }: { stories: Story[]; classN
         className="pointer-events-none absolute inset-y-2 start-0 w-px bg-gradient-to-b from-transparent via-border to-transparent"
       />
 
-      <div className="sticky top-20 flex flex-col">
+      {/* Sticky, and scrollable on its own: taller than the viewport it
+          used to show its tail only once the feed itself ran out. It keeps
+          no visible scrollbar — a margin column with a scrollbar is a box
+          again — but the wheel and a finger still move it. */}
+      <div className="sticky top-20 flex max-h-[calc(100vh-5rem)] flex-col overflow-y-auto pb-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <div className="animate-fade-in">
           <QuietCorner />
         </div>
