@@ -13,7 +13,10 @@ export default defineConfig({
     // not for reading offline, which a site of other people's new stories
     // cannot honestly promise.
     VitePWA({
-      registerType: "autoUpdate",
+      // "prompt": a new worker waits until the reader accepts it from the
+      // update toast (lib/updates.ts); "autoUpdate" would take over — and
+      // reload — on its own.
+      registerType: "prompt",
       // Not og-image.jpg: messengers fetch it, the app never does.
       includeAssets: ["favicon.svg", "favicon-32.png", "apple-touch-icon.png"],
       manifest: {

@@ -834,5 +834,9 @@
     "tooShort_one": "Type at least {{count}} character to search for people.",
     "tooShort_other": "Type at least {{count}} characters to search for people.",
     "browseInstead": "Or browse by category and tag in Explore"
+  },
+  "pwa": {
+    "updateReady": "A new version of StoryHub is ready.",
+    "updateNow": "Update now"
   }
 }
