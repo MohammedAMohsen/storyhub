@@ -103,7 +103,8 @@ export function ImageField({
           <div
             className={cn(
               "absolute inset-0 flex items-center justify-center gap-2 bg-scrim opacity-0 transition-opacity duration-150",
-              "group-hover:opacity-100 focus-within:opacity-100"
+              // Always shown where there is no pointer to hover with.
+              "group-hover:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100"
             )}
           >
             <button
