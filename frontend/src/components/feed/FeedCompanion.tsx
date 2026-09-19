@@ -192,7 +192,11 @@ export function FeedCompanion({ stories, className }: { stories: Story[]; classN
           used to show its tail only once the feed itself ran out. It keeps
           no visible scrollbar — a margin column with a scrollbar is a box
           again — but the wheel and a finger still move it. */}
-      <div className="sticky top-20 flex max-h-[calc(100vh-5rem)] flex-col overflow-y-auto pb-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      {/* The quiet corner's quotation mark hangs 1.75rem above its section
+          (`-top-7`); a scroll box clips whatever is outside it, so the box
+          starts that much higher and pads by the same amount — the content
+          sits exactly where it did, and the mark has room. */}
+      <div className="sticky top-13 flex max-h-[calc(100vh-3.25rem)] flex-col overflow-y-auto pb-6 pt-7 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <div className="animate-fade-in">
           <QuietCorner />
         </div>
