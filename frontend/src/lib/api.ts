@@ -24,7 +24,7 @@ api.interceptors.response.use(
   async (error) => {
     const original = error.config;
     if (error.response?.status === 401 && !original._retry) {
-      const { refreshToken, setAccessToken, logout } = useAuthStore.getState();
+      const { refreshToken, setTokens, logout } = useAuthStore.getState();
       if (!refreshToken) {
         logout();
         return Promise.reject(error);
@@ -42,7 +42,7 @@ api.interceptors.response.use(
         const { data } = await axios.post(`${API_URL}/auth/jwt/refresh/`, {
           refresh: refreshToken,
         });
-        setAccessToken(data.access);
+        setTokens(data.access, data.refresh);
         queue.forEach((cb) => cb());
         queue = [];
         return api(original);

@@ -7,7 +7,12 @@ interface AuthState {
   refreshToken: string | null;
   user: User | null;
   isAuthenticated: boolean;
-  setAccessToken: (token: string) => void;
+  /** After a refresh. The API rotates the refresh token on every use and
+      blacklists the old one, so the new one must be kept too — for a while
+      only the access token was, and the second refresh, an hour later,
+      failed on the blacklisted token: everyone was signed out after two
+      hours. */
+  setTokens: (access: string, refresh?: string) => void;
   login: (access: string, refresh: string, user: User) => void;
   logout: () => void;
   updateUser: (patch: Partial<User>) => void;
@@ -20,7 +25,8 @@ export const useAuthStore = create<AuthState>()(
       refreshToken: null,
       user: null,
       isAuthenticated: false,
-      setAccessToken: (accessToken) => set({ accessToken }),
+      setTokens: (accessToken, refreshToken) =>
+        set((s) => ({ accessToken, refreshToken: refreshToken ?? s.refreshToken })),
       login: (access, refresh, user) =>
         set({ accessToken: access, refreshToken: refresh, user, isAuthenticated: true }),
       logout: () =>

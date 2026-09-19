@@ -295,11 +295,14 @@ SPECTACULAR_SETTINGS = {
 }
 
 
-# JWT Contfiguration
+# JWT configuration. The access token is short-lived; the refresh token is
+# rotated on every use (and the used one blacklisted), so its lifetime is
+# the longest a reader may stay *away* before signing in again — thirty
+# days, like most apps — while an active reader is never signed out.
 SIMPLE_JWT = {
     'AUTH_HEADER_TYPES': ('JWT', 'Bearer'),
     "ACCESS_TOKEN_LIFETIME": timedelta(minutes=60),
-    "REFRESH_TOKEN_LIFETIME": timedelta(days=1),
+    "REFRESH_TOKEN_LIFETIME": timedelta(days=30),
     "ROTATE_REFRESH_TOKENS": True,
     "BLACKLIST_AFTER_ROTATION": True,
 }
