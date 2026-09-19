@@ -159,7 +159,6 @@
     "image": "صورة",
     "divider": "فاصل",
     "draftRestored": "استعدنا مسودتك غير المحفوظة.",
-    "titleRequired": "أعطِ القصة عنواناً.",
     "contentRequired": "القصة ما زالت فارغة.",
     "wordCount": "{{count}} كلمة",
     "publishedToast": "نُشرت القصة.",
@@ -185,7 +184,8 @@
       "everyone": "الجميع",
       "followers": "المتابعون فقط",
       "followersHint": "لن يرى هذه القصة إلا من يتابعك — لا الخلاصة العامة ولا الاستكشاف ولا البحث."
-    }
+    },
+    "titleOptionalHint": "اتركه فارغًا إن لم يخطر لك شيء — تقوم أولى كلمات القصة مقامه."
   },
   "comments": {
     "placeholder": "ما رأيك؟",

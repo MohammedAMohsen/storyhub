@@ -155,7 +155,6 @@
     "image": "Image",
     "divider": "Divider",
     "draftRestored": "Restored your unsaved draft.",
-    "titleRequired": "Give the story a title.",
     "contentRequired": "The story is still empty.",
     "wordCount": "{{count}} words",
     "publishedToast": "Story published.",
@@ -181,7 +180,8 @@
       "everyone": "Everyone",
       "followers": "Followers only",
       "followersHint": "Only people who follow you will see this story — not the public feed, Explore or search."
-    }
+    },
+    "titleOptionalHint": "Leave it empty if nothing comes to mind — the first words of the story stand in for it."
   },
   "comments": {
     "placeholder": "What are your thoughts?",

@@ -91,7 +91,7 @@ export function FeaturedStory() {
 
               <div className="flex flex-col justify-center gap-4 p-6 sm:p-9">
                 <h3 className="font-display text-h2 text-ink transition-colors duration-200 group-hover:text-accent">
-                  {featured.title}
+                  {featured.title || excerpt(featured.content, 80)}
                 </h3>
 
                 <p className="text-body-sm leading-relaxed text-ink-muted">

@@ -45,6 +45,9 @@ interface StoryCardProps {
   showStatus?: boolean;
 }
 
+/** An untitled card shows more of the text, since nothing else names it. */
+const UNTITLED_EXCERPT_CHARS = 220;
+
 export function StoryCard({ story, showStatus }: StoryCardProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -176,24 +179,37 @@ export function StoryCard({ story, showStatus }: StoryCardProps) {
             </div>
           )}
 
-          <h3 dir="auto" className="text-body font-semibold leading-snug text-ink">
-            <Link to={storyHref} className="transition-colors duration-150 hover:text-accent">
-              {story.title}
-            </Link>
-          </h3>
+          {story.title ? (
+            <>
+              <h3 dir="auto" className="text-body font-semibold leading-snug text-ink">
+                <Link to={storyHref} className="transition-colors duration-150 hover:text-accent">
+                  {story.title}
+                </Link>
+              </h3>
 
-          <p dir="auto" className="mt-1.5 line-clamp-2 text-body-sm text-ink-muted">
-            {excerpt(story.content)}
-          </p>
+              <p dir="auto" className="mt-1.5 line-clamp-2 text-body-sm text-ink-muted">
+                {excerpt(story.content)}
+              </p>
+            </>
+          ) : (
+            /* Untitled: the text is the face of the card. Full ink at the
+               body size, three lines rather than two, and the link on the
+               text itself — a note, not a headline with nothing under it. */
+            <p dir="auto" className="line-clamp-3 text-body leading-relaxed text-ink">
+              <Link to={storyHref} className="transition-colors duration-150 hover:text-accent">
+                {excerpt(story.content, UNTITLED_EXCERPT_CHARS)}
+              </Link>
+            </p>
+          )}
 
           {/* Shown only when the card is actually holding something back, so a
               story short enough to fit gets no button at all. Kept to caption
               size and a single accent word: the card's job is to invite, and a
               loud button would compete with the title for that job. */}
-          {hasMoreThanExcerpt(story.content) && (
+          {hasMoreThanExcerpt(story.content, story.title ? undefined : UNTITLED_EXCERPT_CHARS) && (
             <Link
               to={storyHref}
-              aria-label={`${t("common.readMore")}: ${story.title}`}
+              aria-label={story.title ? `${t("common.readMore")}: ${story.title}` : t("common.readMore")}
               className="group/more mt-1.5 inline-flex w-fit items-center gap-0.5 text-caption font-semibold text-accent transition-colors duration-150 hover:text-accent-hover"
             >
               {t("common.readMore")}
@@ -284,7 +300,7 @@ export function StoryCard({ story, showStatus }: StoryCardProps) {
         }
       >
         <p className="text-body-sm text-ink-secondary">
-          {t("story.deleteBody", { title: story.title })}
+          {t("story.deleteBody", { title: story.title || excerpt(story.content, 60) })}
         </p>
       </Modal>
     </article>

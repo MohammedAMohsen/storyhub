@@ -165,7 +165,7 @@ export function StoryDetail() {
     <PageContainer width="prose">
       <ReadingProgress />
       <PageMeta
-        title={story.title}
+        title={story.title || (story.full_name || story.username)}
         description={excerpt(story.content, 155)}
         image={cover}
         noIndex={story.status !== "Published"}
@@ -240,12 +240,14 @@ export function StoryDetail() {
         {/* A phone is read at arm's length, not a desk: the title at the
             h2 size and the body at the interface size there, the full
             reading sizes from `sm` up. */}
-        <h1 dir="auto" className="mb-6 text-h2 text-ink sm:text-h1">{story.title}</h1>
+        {story.title && (
+          <h1 dir="auto" className="mb-6 text-h2 text-ink sm:text-h1">{story.title}</h1>
+        )}
 
         {cover && (
           <ZoomableImage
             src={cover}
-            alt={story.title}
+            alt=""
             width={680}
             height={383}
             className="mb-8 aspect-video w-full rounded-lg"
@@ -274,7 +276,10 @@ export function StoryDetail() {
         </Button>
 
         <div className="ms-auto flex items-center gap-1">
-          <ShareButton url={`${window.location.origin}/story/${story.slug}`} title={story.title} />
+          <ShareButton
+            url={`${window.location.origin}/story/${story.slug}`}
+            title={story.title || excerpt(story.content, 80)}
+          />
           <IconButton
             label={story.is_saved ? t("story.unbookmark") : t("story.bookmark")}
             size="sm"

@@ -151,10 +151,6 @@ function StoryForm({
 
   async function submit(status: "Draft" | "Published") {
     setErrors({});
-    if (!title.trim()) {
-      setErrors({ title: t("editor.titleRequired") });
-      return;
-    }
     // An empty editor still submits `<p></p>`, so emptiness is a question
     // about the text, not about the markup.
     if (!bodyText.trim() && !content.includes("<img")) {
@@ -241,8 +237,13 @@ function StoryForm({
       <div className="flex flex-col gap-6">
         <FormError message={errors.detail ?? errors.non_field_errors} />
 
+        {/* Optional: some people never find a title for what they wrote and
+            gave up rather than publish. Untitled, the text is the story's
+            face — on the card, on its page, and in its address. */}
         <Field
           label={t("editor.titlePlaceholder")}
+          optional
+          hint={t("editor.titleOptionalHint")}
           error={errors.title}
           counter={`${title.length} / ${TITLE_MAX}`}
         >
