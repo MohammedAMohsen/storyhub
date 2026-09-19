@@ -28,12 +28,22 @@ export function Toaster() {
         new MouseEvent("mouseout", { bubbles: true, relatedTarget: document.body })
       );
 
+    // Whether the stack was already spread out when the press began. A
+    // mouse hovers first, so it is; a finger's tap fires the synthetic
+    // mouseenter *between* press and click, so by click time the stack
+    // reads as expanded although the reader has not seen it yet — judged
+    // at click, that first tap dismissed instead of spreading.
+    let expandedAtPress = false;
+    const onPress = (event: PointerEvent) => {
+      const item = (event.target as HTMLElement | null)?.closest<HTMLElement>("[data-sonner-toast]");
+      if (item) expandedAtPress = item.dataset.expanded === "true";
+    };
     const onClick = (event: MouseEvent) => {
       const target = event.target as HTMLElement | null;
       const item = target?.closest<HTMLElement>("[data-sonner-toast]");
       if (!item || target?.closest("button, a")) return;
       const stacked = (toaster()?.querySelectorAll("[data-sonner-toast]").length ?? 0) > 1;
-      if (stacked && item.dataset.expanded !== "true") return;
+      if (stacked && !expandedAtPress) return;
       item.querySelector<HTMLButtonElement>("[data-close-button]")?.click();
     };
     const onTouch = (event: PointerEvent) => {
@@ -41,9 +51,11 @@ export function Toaster() {
       if ((event.target as HTMLElement | null)?.closest("[data-sonner-toast]")) return;
       collapse();
     };
+    document.addEventListener("pointerdown", onPress);
     document.addEventListener("click", onClick);
     document.addEventListener("pointerup", onTouch);
     return () => {
+      document.removeEventListener("pointerdown", onPress);
       document.removeEventListener("click", onClick);
       document.removeEventListener("pointerup", onTouch);
     };
