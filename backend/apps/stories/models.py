@@ -4,6 +4,7 @@ from django.db import IntegrityError, models, transaction
 from django.db.models import Exists, OuterRef, Q
 from django.utils import timezone
 from django.utils.crypto import get_random_string
+from django.utils.html import strip_tags
 from django.utils.text import slugify
 from apps.likes.models import Like
 
@@ -153,7 +154,10 @@ class Story(models.Model):
         FOLLOWERS = 'Followers'
 
     author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='stories')
-    title = models.CharField(max_length=100, blank=False)
+    # Optional since 2026-09: some people never find a title for what they
+    # wrote and gave up rather than publish. Untitled, the story's text is
+    # its face — on the card, on its page, and in the slug below.
+    title = models.CharField(max_length=100, blank=True, default="")
     content = models.TextField(blank=False)
     slug = models.SlugField(max_length=100, unique=True, blank=True, allow_unicode=True)
     category = models.ForeignKey(Category, related_name='stories', blank=True, null=True, on_delete=models.SET_NULL)
@@ -192,11 +196,12 @@ class Story(models.Model):
                 kwargs["update_fields"] = {*update_fields, "published_at"}
 
         # The slug is allocated once and never follows a retitling: a published
-        # URL that changes under its readers is a broken URL.
+        # URL that changes under its readers is a broken URL. Untitled, it
+        # comes from the first words of the text instead.
         if self.slug:
             super().save(*args, **kwargs)
         else:
-            save_with_unique_slug(self, self.title, *args, **kwargs)
+            save_with_unique_slug(self, self.title or self.opening_words(), *args, **kwargs)
 
         if first_publish:
             from .tasks import notify_followers_of_story
@@ -205,5 +210,10 @@ class Story(models.Model):
             # row is visible to it.
             transaction.on_commit(lambda: notify_followers_of_story.delay(self.pk))
 
+    def opening_words(self, count=6):
+        """The first few words of the body, tags stripped — what stands in
+        for a title where there is none."""
+        return " ".join(strip_tags(self.content).split()[:count])
+
     def __str__(self):
-        return self.title
+        return self.title or self.opening_words()

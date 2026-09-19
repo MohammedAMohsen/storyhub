@@ -143,16 +143,19 @@ def story_shell(request, slug):
         return _plain(request, noindex=True)
 
     url = request.build_absolute_uri(f"/story/{quote(story.slug)}")
-    title = f"{story.title} · {SITE_NAME}"
     description = _excerpt(story.content)
     author = story.author.get_full_name() or story.author.username
+    # Untitled: the writer's name stands in the title's place, and the
+    # excerpt says the rest.
+    headline = story.title or author
+    title = f"{headline} · {SITE_NAME}"
     author_url = request.build_absolute_uri(f"/{quote(story.author.username)}")
     image = request.build_absolute_uri(story.cover.url if story.cover else "/og-image.jpg")
 
     article = {
         "@context": "https://schema.org",
         "@type": "Article",
-        "headline": story.title,
+        "headline": headline,
         "description": description,
         "image": [image],
         "datePublished": (story.published_at or story.created_at).isoformat(),
@@ -164,7 +167,7 @@ def story_shell(request, slug):
             "logo": {"@type": "ImageObject", "url": request.build_absolute_uri("/icon-512.png")},
         },
         "mainEntityOfPage": url,
-        "inLanguage": "ar" if re.search(r"[؀-ۿ]", story.title) else "en",
+        "inLanguage": "ar" if re.search(r"[؀-ۿ]", story.title or description) else "en",
     }
 
     tags = [
@@ -175,7 +178,7 @@ def story_shell(request, slug):
             og_type="article",
             og_site_name=SITE_NAME,
             og_url=url,
-            og_title=story.title,
+            og_title=headline,
             og_description=description,
             og_image=image,
             article_published_time=article["datePublished"],
@@ -185,7 +188,7 @@ def story_shell(request, slug):
         *_meta(
             **{
                 "twitter:card": "summary_large_image",
-                "twitter:title": story.title,
+                "twitter:title": headline,
                 "twitter:description": description,
                 "twitter:image": image,
             }

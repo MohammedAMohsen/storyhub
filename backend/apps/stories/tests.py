@@ -569,3 +569,36 @@ class NoIndexHeaderTests(TestCase):
     def test_pages_are_not_marked(self):
         # (The sitemap is not the control here: Django's own view marks it.)
         self.assertNotIn("X-Robots-Tag", self.client.get("/some-writer"))
+
+
+class UntitledStoryTests(TestCase):
+    """A story may have no title; its slug then comes from its first words."""
+
+    def setUp(self):
+        self.author = User.objects.create_user(
+            username="untitled", email="untitled@example.com", password="StrongPass123"
+        )
+        self.client = APIClient()
+        self.client.force_authenticate(self.author)
+
+    def test_api_accepts_a_story_without_a_title(self):
+        response = self.client.post(
+            "/api/stories/",
+            {"title": "", "content": "<p>Somewhere in the last few years the places we used to read each other changed.</p>", "status": "Published"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 201, response.content)
+        self.assertEqual(response.json()["title"], "")
+        self.assertEqual(response.json()["slug"], "somewhere-in-the-last-few-years")
+
+    def test_arabic_opening_words_make_the_slug(self):
+        story = Story.objects.create(
+            author=self.author, title="", content="<p>أتساءل عن شكل الحياة حين يشعر الإنسان أنه في المكان المناسب.</p>"
+        )
+        self.assertEqual(story.slug, "أتساءل-عن-شكل-الحياة-حين-يشعر")
+
+    def test_title_omitted_entirely_is_also_fine(self):
+        response = self.client.post(
+            "/api/stories/", {"content": "<p>Just a note, twenty characters and more.</p>"}, format="json"
+        )
+        self.assertEqual(response.status_code, 201, response.content)
