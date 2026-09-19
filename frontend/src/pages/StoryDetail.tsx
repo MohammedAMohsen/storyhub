@@ -237,7 +237,10 @@ export function StoryDetail() {
       </header>
 
       <article>
-        <h1 dir="auto" className="mb-6 text-h1 text-ink">{story.title}</h1>
+        {/* A phone is read at arm's length, not a desk: the title at the
+            h2 size and the body at the interface size there, the full
+            reading sizes from `sm` up. */}
+        <h1 dir="auto" className="mb-6 text-h2 text-ink sm:text-h1">{story.title}</h1>
 
         {cover && (
           <ZoomableImage

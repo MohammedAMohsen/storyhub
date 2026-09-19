@@ -106,6 +106,15 @@ select:focus-visible,
   color: var(--c-ink-secondary);
   max-width: var(--measure-prose);
 }
+/* On a phone the reading size (18px) was too large for the line length;
+   the interface size reads better there. The editor shares this class, so
+   what is written is also seen at the size it will be read. */
+@media (max-width: 639px) {
+  .prose-story {
+    font-size: var(--text-body);
+    line-height: 1.7;
+  }
+}
 .prose-story > * + * {
   margin-block-start: 1.5em;
 }
