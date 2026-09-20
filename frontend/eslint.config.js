@@ -6,7 +6,10 @@ import tseslint from 'typescript-eslint'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['dist']),
+  // dev-dist is vite-plugin-pwa's dev-only service worker output (gitignored,
+  // so CI never sees it) — real ESLint output, not our TS, and it broke a
+  // plain `npx eslint .` for anyone who had run `npm run dev` locally.
+  globalIgnores(['dist', 'dev-dist']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [
