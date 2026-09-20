@@ -335,7 +335,13 @@ DJOSER = {
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = "DENY"
 
-if not DEBUG:
+if not DEBUG and not TESTING:
+    # `and not TESTING`: the test client speaks plain HTTP and never sets the
+    # forwarded-proto header below, so with DEBUG=False (the same as
+    # production — the correct thing for CI to run under) every test request
+    # was redirected 301 before it ever reached a view. Invisible locally
+    # only because DEBUG=True in .env masked it.
+    #
     # Nginx ends the TLS connection and talks plain HTTP to gunicorn, so Django
     # only knows a request was HTTPS by this header. Without it SSL_REDIRECT
     # would redirect forever.
