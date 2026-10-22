@@ -1,0 +1,113 @@
+# StoryHub محلياً عبر Docker Compose
+#
+# التشغيل من مجلد المشروع الرئيسي:
+#     docker compose up -d --build
+# ثم افتح: http://localhost:8080
+
+name: storyhub
+
+services:
+
+  # ===== قاعدة البيانات =====
+  db:
+    image: postgres:18
+    # يقرأ POSTGRES_DB و POSTGRES_USER و POSTGRES_PASSWORD من الملف.
+    env_file:
+      - ./backend/.env.docker
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  # ===== Redis: الذاكرة المؤقتة وطابور مهام Celery =====
+  redis:
+    image: redis:latest
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  # ===== خدمة لمرة واحدة: الترحيلات وجمع الملفات الثابتة =====
+  migrate:
+    build: ./backend
+    image: storyhub-backend:latest
+    env_file:
+      - ./backend/.env.docker
+    # داخل Compose، اسم الخدمة هو العنوان: db و redis.
+    # هذه القيم تتغلّب على القيم نفسها في الملف.
+    environment:
+      DB_HOST: db
+      DB_PORT: "5432"
+      REDIS_URL: redis://redis:6379
+    command: sh -c "python manage.py migrate && python manage.py collectstatic --noinput"
+    volumes:
+      - static:/app/staticfiles
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # ===== Django عبر gunicorn =====
+  backend:
+    image: storyhub-backend:latest
+    env_file:
+      - ./backend/.env.docker
+    environment:
+      DB_HOST: db
+      DB_PORT: "5432"
+      REDIS_URL: redis://redis:6379
+    volumes:
+      - media:/app/media
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # ===== Celery: نفس صورة Django، بأمر مختلف =====
+  worker:
+    image: storyhub-backend:latest
+    env_file:
+      - ./backend/.env.docker
+    environment:
+      DB_HOST: db
+      DB_PORT: "5432"
+      REDIS_URL: redis://redis:6379
+    command: celery -A config worker -B --loglevel=info --concurrency=2
+    # يحتاج الصور: مهمة حذف الصور اليتيمة تعمل عليها.
+    volumes:
+      - media:/app/media
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # ===== Nginx مع موقع React =====
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_GOOGLE_CLIENT_ID: ${VITE_GOOGLE_CLIENT_ID:-}
+    image: storyhub-frontend:latest
+    ports:
+      - "8080:80"
+    # للقراءة فقط: Nginx يقدّم هذه الملفات ولا يعدّلها.
+    volumes:
+      - static:/srv/static:ro
+      - media:/srv/media:ro
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  static:
+  media:

@@ -1,0 +1,36 @@
+# الأسرار
+# settings.py يستدعي load_dotenv()، فلو دخل هذا الملف الصورة لقرأه Django تلقائياً،
+# ولأصبحت الأسرار متاحة لكل من يحصل على الصورة.
+# في Docker نمرّر المتغيّرات عند التشغيل بالخيار --env-file.
+.env
+.env.*
+!.env.example
+
+# البيئة الافتراضية: الصورة تثبّت مكتباتها بنفسها
+.venv/
+venv/
+
+# ملفات Python المؤقتة
+__pycache__/
+*.py[cod]
+
+# الصور التي رفعها المستخدمون: بيانات وليست كوداً.
+# ستكون لها مساحة تخزين خاصة في خطوة قادمة.
+media/
+
+# ناتج أمر collectstatic: يُنشأ داخل الصورة، لا يُنسخ من الجهاز
+staticfiles/
+
+# أدوات الاختبار والمحرر
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.vscode/
+.idea/
+
+# سجلات وملفات النظام
+*.log
+.DS_Store
+celerybeat-schedule*
