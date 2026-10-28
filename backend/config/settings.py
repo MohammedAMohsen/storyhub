@@ -371,6 +371,12 @@ EMAIL_HOST_PASSWORD = os.getenv('EMAIL_PASS')
 DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL') or os.getenv('EMAIL_USER') or 'no-reply@localhost'
 SERVER_EMAIL = DEFAULT_FROM_EMAIL
 
+# With a Resend key, send through its HTTPS API instead of SMTP — a free
+# container host blocks the SMTP ports (see config/mail.py). Unset, SMTP.
+RESEND_API_KEY = os.getenv('RESEND_API_KEY', '')
+if RESEND_API_KEY:
+    EMAIL_BACKEND = 'config.mail.ResendApiBackend'
+
 
 # DRF Contfiguration
 REST_FRAMEWORK = {

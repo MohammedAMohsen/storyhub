@@ -125,3 +125,63 @@ class DatabaseUrlTests(SimpleTestCase):
     def test_an_explicit_port_and_no_options(self):
         parsed = database_from_url("postgres://u:p@localhost:6543/app")
         self.assertEqual((parsed["PORT"], parsed["OPTIONS"]), ("6543", {}))
+
+
+class ResendApiBackendTests(SimpleTestCase):
+    """The HTTPS e-mail backend; the network call is replaced."""
+
+    def message(self):
+        from django.core.mail import EmailMessage
+
+        return EmailMessage(
+            subject="Activate your account",
+            body="Open this link.",
+            from_email="StoryHub <hello@storyhubapp.com>",
+            to=["reader@example.com"],
+        )
+
+    @override_settings(RESEND_API_KEY="re_test_key")
+    def test_posts_the_message_to_resend(self):
+        from unittest import mock
+
+        from config.mail import ENDPOINT, ResendApiBackend
+
+        reply = mock.Mock(status_code=200, text="{}")
+        with mock.patch("config.mail.requests.post", return_value=reply) as post:
+            sent = ResendApiBackend().send_messages([self.message()])
+        self.assertEqual(sent, 1)
+        args, kwargs = post.call_args
+        self.assertEqual(args[0], ENDPOINT)
+        self.assertEqual(
+            kwargs["json"],
+            {
+                "from": "StoryHub <hello@storyhubapp.com>",
+                "to": ["reader@example.com"],
+                "subject": "Activate your account",
+                "text": "Open this link.",
+            },
+        )
+        self.assertEqual(kwargs["headers"]["Authorization"], "Bearer re_test_key")
+        self.assertEqual(kwargs["timeout"], 10)
+
+    @override_settings(RESEND_API_KEY="re_test_key")
+    def test_a_refusal_raises_with_resends_own_explanation(self):
+        from unittest import mock
+
+        from config.mail import ResendApiBackend
+
+        reply = mock.Mock(status_code=403, text='{"message":"domain is not verified"}')
+        with mock.patch("config.mail.requests.post", return_value=reply):
+            with self.assertRaisesMessage(RuntimeError, "domain is not verified"):
+                ResendApiBackend().send_messages([self.message()])
+
+    @override_settings(RESEND_API_KEY="re_test_key")
+    def test_fail_silently_swallows_the_refusal_and_counts_nothing_sent(self):
+        from unittest import mock
+
+        from config.mail import ResendApiBackend
+
+        reply = mock.Mock(status_code=500, text="boom")
+        with mock.patch("config.mail.requests.post", return_value=reply):
+            sent = ResendApiBackend(fail_silently=True).send_messages([self.message()])
+        self.assertEqual(sent, 0)

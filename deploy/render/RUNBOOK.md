@@ -7,7 +7,7 @@ free stack below costs nothing and keeps the same address.
 visitor ─► Render (free web service, one container: Django + built React app)
               ├─► Neon (free PostgreSQL)           — the data
               ├─► Backblaze B2 (public bucket)     — uploaded pictures
-              └─► Resend (SMTP)                    — e-mail, as before
+              └─► Resend (HTTPS API)               — e-mail; SMTP ports are blocked on free Render
 UptimeRobot pings /healthz every 5 minutes         — keeps the service awake
 ```
 
@@ -23,6 +23,7 @@ the VPS exactly as before until the day it is shut down.
 | Web server | Nginx → gunicorn | gunicorn alone; WhiteNoise serves the built front end and `/static/` |
 | Uploads | disk, `/srv/storyhub/media` | B2 bucket; `/media/<name>` redirects to it, so stored story HTML is untouched |
 | Background jobs | Celery worker + beat | none: tasks run inline in the request (e-mail, follower notifications) |
+| E-mail | Resend over SMTP | Resend over its HTTPS API (`config/mail.py`) — free Render blocks outbound SMTP ports 25/465/587 |
 | Cache | Redis | in memory, per process |
 | Nightly orphan-image sweep | Celery beat, 04:00 | not run (see "Not carried over") |
 | Database | local PostgreSQL | Neon, via `DATABASE_URL` |

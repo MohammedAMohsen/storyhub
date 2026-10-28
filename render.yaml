@@ -43,14 +43,11 @@ services:
       - key: DATABASE_URL
         sync: false
 
-      # --- outgoing mail (Resend) --------------------------------------------
-      - key: EMAIL_HOST
-        value: smtp.resend.com
-      - key: EMAIL_PORT
-        value: "587"
-      - key: EMAIL_USER
-        value: resend
-      - key: EMAIL_PASS
+      # --- outgoing mail: Resend's HTTPS API ---------------------------------
+      # Not SMTP: a free Render service may not open the SMTP ports. The key
+      # is a Resend API key with sending access (create a new one for this
+      # host, so the VPS's can be revoked on its own later).
+      - key: RESEND_API_KEY
         sync: false
       - key: DEFAULT_FROM_EMAIL
         value: StoryHub <hello@storyhubapp.com>
