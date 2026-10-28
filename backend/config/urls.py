@@ -7,6 +7,7 @@ from django.conf.urls.static import static
 from rest_framework.routers import DefaultRouter
 from apps.accounts.views import CustomUserViewSet, ThrottledTokenObtainPairView
 from config.sitemaps import SITEMAPS
+from config.hosting import healthz, media_redirect
 from config.shell import app_shell, home_shell, story_shell, writer_shell
 from drf_spectacular.views import SpectacularAPIView, SpectacularRedocView, SpectacularSwaggerView
 
@@ -39,6 +40,14 @@ urlpatterns = [
 ]
 
 urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+
+# Only where the host needs them (see "Hosting switches" in settings.py). Both
+# come before the shell routes below, which would otherwise take /healthz for a
+# writer called "healthz".
+if settings.LEAN_HOSTING:
+    urlpatterns += [path('healthz', healthz, name='healthz')]
+if settings.MEDIA_S3_BUCKET:
+    urlpatterns += [re_path(r'^media/(?P<path>.+)$', media_redirect, name='media-redirect')]
 
 # The application shell. Nginx sends every path that is not a file here, so
 # these come after everything else — the API, the admin, the sitemap and, in

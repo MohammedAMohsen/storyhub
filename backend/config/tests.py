@@ -1,0 +1,127 @@
+"""Tests for the pieces that exist only for the free-hosting setup.
+
+Each switch is off in the normal settings, so these turn it on for the length
+of a test; the rest of the suite proves the switch being off changes nothing.
+"""
+
+import importlib
+from io import StringIO
+
+from django.core.management import call_command
+from django.core.files.storage import default_storage
+from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
+from django.urls import clear_url_caches
+
+import config.urls
+from config.hosting import healthz, media_redirect
+from config.settings import database_from_url
+from config.storage import MediaBucketStorage
+from django.http import Http404
+
+BUCKET = "https://cdn.example/file/story-media"
+
+
+class HealthzTests(SimpleTestCase):
+    def test_answers_ok_without_touching_the_database(self):
+        # SimpleTestCase forbids database access outright: if the view
+        # queried anything, this test would fail with that error.
+        response = healthz(RequestFactory().get("/healthz"))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.content, b"ok")
+        self.assertIn("no-store", response["Cache-Control"])
+
+
+@override_settings(MEDIA_PUBLIC_BASE_URL=BUCKET + "/")
+class MediaRedirectTests(SimpleTestCase):
+    def get(self, path):
+        return media_redirect(RequestFactory().get("/media/" + path), path)
+
+    def test_redirects_to_the_same_file_in_the_bucket(self):
+        response = self.get("user/avatars/me one.webp")
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response["Location"], BUCKET + "/user/avatars/me%20one.webp")
+        self.assertIn("max-age=86400", response["Cache-Control"])
+        self.assertIn("public", response["Cache-Control"])
+
+    def test_refuses_to_climb_out_of_the_bucket(self):
+        for path in ("../other-bucket/x.webp", "user/../../x.webp", "user//x.webp"):
+            with self.subTest(path=path):
+                with self.assertRaises(Http404):
+                    self.get(path)
+
+
+class MediaBucketStorageTests(SimpleTestCase):
+    def test_the_public_address_stays_under_media(self):
+        storage = MediaBucketStorage(bucket_name="b", access_key="k", secret_key="s")
+        self.assertEqual(storage.url("story/body/a b.webp"), "/media/story/body/a%20b.webp")
+
+
+class SeedMediaDefaultsTests(TestCase):
+    """The command goes through the storage API: here that is the temp disk."""
+
+    def run_command(self):
+        out = StringIO()
+        call_command("seed_media_defaults", stdout=out)
+        return out.getvalue()
+
+    def test_stores_the_defaults_once(self):
+        first = self.run_command()
+        self.assertIn("copied   user/avatars/default.png", first)
+        self.assertIn("copied   user/cover/defaultCover.png", first)
+        self.assertTrue(default_storage.exists("user/avatars/default.png"))
+        self.assertTrue(default_storage.exists("user/cover/defaultCover.png"))
+
+        second = self.run_command()
+        self.assertIn("present  user/avatars/default.png", second)
+        self.assertNotIn("copied", second)
+
+
+class HostingRoutesTests(TestCase):
+    """With the switches on, the routes exist; the URLconf is reloaded to
+    see them and reloaded back afterwards."""
+
+    def setUp(self):
+        switches = override_settings(
+            LEAN_HOSTING=True,
+            MEDIA_S3_BUCKET="story-media",
+            MEDIA_PUBLIC_BASE_URL=BUCKET,
+        )
+        switches.enable()
+        self.addCleanup(self.restore_urls, switches)
+        clear_url_caches()
+        importlib.reload(config.urls)
+
+    def restore_urls(self, switches):
+        switches.disable()
+        clear_url_caches()
+        importlib.reload(config.urls)
+
+    def test_healthz_is_routed_and_costs_no_queries(self):
+        with self.assertNumQueries(0):
+            response = self.client.get("/healthz")
+        self.assertEqual(response.status_code, 200)
+
+    def test_media_is_redirected_to_the_bucket(self):
+        response = self.client.get("/media/story/cover/c.webp")
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response["Location"], BUCKET + "/story/cover/c.webp")
+
+
+class DatabaseUrlTests(SimpleTestCase):
+    def test_a_managed_databases_connection_string_is_split_into_its_parts(self):
+        parsed = database_from_url(
+            "postgresql://owner:p%40ss%2Fword@ep-cool-123.eu-central-1.aws.neon.tech"
+            "/neondb?sslmode=require&channel_binding=require"
+        )
+        self.assertEqual(parsed["NAME"], "neondb")
+        self.assertEqual(parsed["USER"], "owner")
+        # Percent-escapes in the password are decoded: a "@" or "/" in it is
+        # legal only in escaped form inside a URL.
+        self.assertEqual(parsed["PASSWORD"], "p@ss/word")
+        self.assertEqual(parsed["HOST"], "ep-cool-123.eu-central-1.aws.neon.tech")
+        self.assertEqual(parsed["PORT"], "5432")
+        self.assertEqual(parsed["OPTIONS"], {"sslmode": "require", "channel_binding": "require"})
+
+    def test_an_explicit_port_and_no_options(self):
+        parsed = database_from_url("postgres://u:p@localhost:6543/app")
+        self.assertEqual((parsed["PORT"], parsed["OPTIONS"]), ("6543", {}))

@@ -1,0 +1,20 @@
+# Applies only to Dockerfile.render (BuildKit reads <Dockerfile>.dockerignore
+# next to it); the compose build contexts keep their own .dockerignore files.
+.git
+.github
+docs
+deploy/*
+!deploy/render
+**/node_modules
+**/.venv
+**/__pycache__
+**/*.pyc
+frontend/dist
+frontend/dev-dist
+backend/media
+backend/staticfiles
+backend/.env
+backend/.env.*
+frontend/.env
+frontend/.env.*
+**/.pytest_cache

@@ -5,6 +5,7 @@ from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 import os
 import sys
+from urllib.parse import parse_qsl, unquote, urlsplit
 load_dotenv()
 
 
@@ -45,6 +46,11 @@ def env_list(name, default=''):
     return [item.strip() for item in os.getenv(name, default).split(',') if item.strip()]
 
 ALLOWED_HOSTS = env_list('ALLOWED_HOSTS')
+# Render names the service's own address in this variable; allowing it keeps
+# the *.onrender.com address working next to the real domain (for testing the
+# new host before the domain is pointed at it).
+if os.getenv('RENDER_EXTERNAL_HOSTNAME'):
+    ALLOWED_HOSTS.append(os.environ['RENDER_EXTERNAL_HOSTNAME'])
 
 # Which browser origins may call the API. With the front end served from the
 # same domain this list is never consulted; it exists for development, where
@@ -58,6 +64,20 @@ CSRF_TRUSTED_ORIGINS = env_list('CSRF_TRUSTED_ORIGINS')
 DOMAIN = os.getenv('FRONTEND_URL', 'localhost:5173')
 
 SITE_NAME = "StoryHub"
+
+# ── Hosting switches ─────────────────────────────────────────────────────────
+# Both are off unless set, so a laptop and the VPS behave exactly as before.
+#
+# LEAN_HOSTING=1 — the site runs as ONE web process and nothing else, as on a
+#   free container host: no Redis (the cache lives in memory), no Celery worker
+#   (a task runs inline, in the request that queued it), and Django itself
+#   serves the built front end and the static files (WhiteNoise), because
+#   there is no Nginx in front.
+# MEDIA_S3_BUCKET=<name> — uploads go to an S3-compatible bucket (Backblaze B2)
+#   instead of the local disk, which such a host wipes on every restart.
+#   See config/storage.py.
+LEAN_HOSTING = os.getenv('LEAN_HOSTING') == '1'
+MEDIA_S3_BUCKET = os.getenv('MEDIA_S3_BUCKET', '')
 
 EMAIL_FRONTEND_PROTOCOL = "http" if DEBUG else "https"
 
@@ -109,6 +129,14 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
+if LEAN_HOSTING:
+    # Directly after SecurityMiddleware, so HSTS and the other security headers
+    # are added to the files WhiteNoise answers too.
+    MIDDLEWARE.insert(
+        MIDDLEWARE.index('django.middleware.security.SecurityMiddleware') + 1,
+        'whitenoise.middleware.WhiteNoiseMiddleware',
+    )
+
 # django-silk records every request — path, headers, body, SQL — and serves it
 # all at /silk/ with no authentication of its own. That is a profiler, and a
 # profiler belongs in development only. It is appended here rather than listed
@@ -159,9 +187,31 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.0/ref/settings/#databases
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.postgresql',
+def database_from_url(url):
+    """The pieces of a `postgresql://user:password@host:port/name?options` URL.
+
+    A managed database (Neon) hands out its connection as one such string, and
+    pasting one value is harder to get wrong than copying five. The query
+    string carries libpq options — `sslmode=require`, which such a service
+    insists on — and goes into OPTIONS as it is.
+    """
+    parts = urlsplit(url)
+    return {
+        'NAME': unquote(parts.path.lstrip('/')),
+        'USER': unquote(parts.username or ''),
+        'PASSWORD': unquote(parts.password or ''),
+        'HOST': parts.hostname or '',
+        'PORT': str(parts.port or 5432),
+        'OPTIONS': dict(parse_qsl(parts.query)),
+    }
+
+
+# DATABASE_URL, if present, wins; otherwise the separate DB_* variables, which
+# is how the laptop and the VPS have always been configured.
+if os.getenv('DATABASE_URL'):
+    _database_settings = database_from_url(os.environ['DATABASE_URL'])
+else:
+    _database_settings = {
         'NAME': required_env('DB_NAME'),
         'USER': required_env('DB_USER'),
         # Not required: a local server using peer or trust authentication takes
@@ -170,6 +220,12 @@ DATABASES = {
         # Empty means the Unix socket, which is what a local server uses.
         'HOST': os.getenv('DB_HOST', ''),
         'PORT': os.getenv('DB_PORT', '5432'),
+    }
+
+DATABASES = {
+    'default': {
+        'ENGINE': 'django.db.backends.postgresql',
+        **_database_settings,
         # SQLite opened a file; PostgreSQL opens a TCP connection and performs
         # an authentication handshake. Django's default of 0 does that on every
         # single request. Holding the connection for a minute is where the cost
@@ -235,6 +291,66 @@ MEDIA_URL = "/media/"
 # On the server this points outside the repository, so a fresh clone or a
 # reset never touches the uploads. Unset (development) it stays beside the code.
 MEDIA_ROOT = Path(os.getenv('MEDIA_ROOT', BASE_DIR / "media"))
+
+# Where an upload is *stored* (the address stays /media/… either way).
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+}
+
+if MEDIA_S3_BUCKET:
+    from botocore.config import Config
+
+    # The public address of the bucket's files, e.g.
+    # https://f005.backblazeb2.com/file/<bucket> — where /media/<name> is
+    # redirected (config/hosting.py).
+    MEDIA_PUBLIC_BASE_URL = os.environ['MEDIA_PUBLIC_BASE_URL']
+    STORAGES["default"] = {
+        "BACKEND": "config.storage.MediaBucketStorage",
+        "OPTIONS": {
+            "bucket_name": MEDIA_S3_BUCKET,
+            "endpoint_url": os.environ['MEDIA_S3_ENDPOINT'],
+            "region_name": os.getenv('MEDIA_S3_REGION') or None,
+            "access_key": os.environ['MEDIA_S3_KEY_ID'],
+            "secret_key": os.environ['MEDIA_S3_APP_KEY'],
+            # The bucket is public for reading and the files are the same for
+            # everyone, so no signed, expiring links and no per-object ACLs
+            # (Backblaze does not use them).
+            "default_acl": None,
+            "querystring_auth": False,
+            # Never overwrite: an upload that collides gets a new name, the way
+            # the disk storage behaves, so nobody's picture replaces another's.
+            "file_overwrite": False,
+            "signature_version": "s3v4",
+            # boto3 now adds CRC32 checksums to every request; they are sent
+            # in a way Backblaze's S3 API has rejected. Only when required.
+            "client_config": Config(
+                request_checksum_calculation="when_required",
+                response_checksum_validation="when_required",
+            ),
+        },
+    }
+
+if LEAN_HOSTING:
+    # No Nginx: Django answers for the built front end and for /static/.
+    # Content-hashed files (/assets/…, collectstatic's manifest names) are
+    # immutable for a year; the few files a browser must re-check each time
+    # (the service worker, the manifest) are never cached.
+    STORAGES["staticfiles"] = {
+        "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
+    }
+    WHITENOISE_ROOT = SPA_INDEX.parent
+    WHITENOISE_INDEX_FILE = False      # "/" is the shell view's, not a file
+    WHITENOISE_MIMETYPES = {".webmanifest": "application/manifest+json"}
+    WHITENOISE_IMMUTABLE_FILE_TEST = lambda path, url: url.startswith("/assets/")
+
+    def _never_cached(headers, path, url):
+        if url in ("/sw.js", "/registerSW.js", "/manifest.webmanifest", "/index.html"):
+            headers["Cache-Control"] = "no-cache"
+
+    WHITENOISE_ADD_HEADERS_FUNCTION = _never_cached
+    # The platform's health check calls the container over plain HTTP.
+    SECURE_REDIRECT_EXEMPT = [r"^healthz$"]
 
 
 # SMTP configuration. The host has a default on purpose: unset, smtplib is
@@ -374,6 +490,16 @@ CACHES = {
 # and throttle counters (a rate limit hit by hand would fail the next test run,
 # and a test run would lock the developer out of their own login endpoint).
 # Django rebuilds the database for a test run; the cache deserves the same.
+if LEAN_HOSTING:
+    # No Redis here. The cache holds the category list and the throttle
+    # counters; in memory, per process, both are merely less shared — fine for
+    # a site that runs two workers.
+    CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
+    # And no worker to hand tasks to: run each one inline, in the request that
+    # queued it (the activation e-mail, the follower notifications). A failing
+    # task is logged by Celery and does not turn the request into a 500.
+    CELERY_TASK_ALWAYS_EAGER = True
+
 if TESTING:
     CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
     # Uploads made by tests land in a scratch folder, never among real media.

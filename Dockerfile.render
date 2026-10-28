@@ -1,0 +1,61 @@
+# StoryHub as ONE container, for a free container host (Render).
+#
+# Build context: the repository root (the image needs both backend/ and
+# frontend/). Nothing here replaces backend/Dockerfile or frontend/Dockerfile,
+# which `compose.yaml` uses for the full local stack.
+#
+# The VPS runs Nginx in front of gunicorn; this image has no Nginx, so Django
+# itself serves the built front end and the static files (WhiteNoise, switched
+# on by LEAN_HOSTING=1). See "Hosting switches" in backend/config/settings.py.
+
+# ===== Stage 1: build the React app =====
+FROM node:22-alpine AS frontend
+
+WORKDIR /build
+
+# Dependency manifests first, so this layer is reused until they change.
+COPY frontend/package*.json ./
+RUN npm ci
+
+COPY frontend/ ./
+
+# Baked into the bundle at build time. Empty (the default) means the site
+# builds and only the "Continue with Google" button is absent.
+ARG VITE_GOOGLE_CLIENT_ID=""
+ENV VITE_GOOGLE_CLIENT_ID=$VITE_GOOGLE_CLIENT_ID
+
+# VITE_API_URL stays unset: the app asks the address it was loaded from, which
+# is the same container.
+RUN npm run build
+
+
+# ===== Stage 2: Django, serving everything =====
+FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    LEAN_HOSTING=1
+
+# Same layout as the repository and the VPS — backend/ and frontend/ side by
+# side — because settings.SPA_INDEX looks for ../frontend/dist/index.html.
+WORKDIR /app/backend
+
+COPY backend/requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY backend/ .
+COPY --from=frontend /build/dist /app/frontend/dist
+
+# collectstatic loads the settings, which refuse to start without these three;
+# the values exist for this one command and are not kept in the image.
+RUN SECRET_KEY=build-time-only DB_NAME=x DB_USER=x python manage.py collectstatic --noinput
+
+# Not root: nothing in a web process needs it.
+RUN useradd --system --create-home app && chown -R app:app /app
+USER app
+
+COPY --chown=app:app deploy/render/start.sh /app/start.sh
+
+# Render sets $PORT; the start script falls back to 10000 for a local run.
+EXPOSE 10000
+CMD ["sh", "/app/start.sh"]
