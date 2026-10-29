@@ -39,6 +39,18 @@ services:
       - key: FRONTEND_URL
         value: storyhubapp.com
 
+      # --- "Continue with Google" --------------------------------------------
+      # A client ID is public by design (it ships inside the page's JavaScript),
+      # so it lives here as a plain value rather than a secret. Two names for
+      # one value: the server checks Google's token against GOOGLE_CLIENT_ID;
+      # VITE_GOOGLE_CLIENT_ID is passed to the image build (Render hands service
+      # variables to Docker builds as build args) and baked into the front end,
+      # where its absence hides the button.
+      - key: GOOGLE_CLIENT_ID
+        value: 7533123606-aaoj3nt01i9srhcdtecsvnjhemhh73kd.apps.googleusercontent.com
+      - key: VITE_GOOGLE_CLIENT_ID
+        value: 7533123606-aaoj3nt01i9srhcdtecsvnjhemhh73kd.apps.googleusercontent.com
+
       # --- database: one connection string from Neon -------------------------
       - key: DATABASE_URL
         sync: false
