@@ -18,7 +18,7 @@ from config.settings import database_from_url
 from config.storage import MediaBucketStorage
 from django.http import Http404
 
-BUCKET = "https://cdn.example/file/story-media"
+SIGNED = "https://s3.example/story-media/user/avatars/me.webp?X-Amz-Signature=abc"
 
 
 class HealthzTests(SimpleTestCase):
@@ -31,16 +31,22 @@ class HealthzTests(SimpleTestCase):
         self.assertIn("no-store", response["Cache-Control"])
 
 
-@override_settings(MEDIA_PUBLIC_BASE_URL=BUCKET + "/")
 class MediaRedirectTests(SimpleTestCase):
     def get(self, path):
         return media_redirect(RequestFactory().get("/media/" + path), path)
 
-    def test_redirects_to_the_same_file_in_the_bucket(self):
-        response = self.get("user/avatars/me one.webp")
+    def test_redirects_to_a_signed_address_for_the_same_file(self):
+        from unittest import mock
+
+        with mock.patch("config.hosting.default_storage") as storage:
+            storage.signed_url.return_value = SIGNED
+            response = self.get("user/avatars/me one.webp")
+        storage.signed_url.assert_called_once_with("user/avatars/me one.webp", expire=3600)
         self.assertEqual(response.status_code, 302)
-        self.assertEqual(response["Location"], BUCKET + "/user/avatars/me%20one.webp")
-        self.assertIn("max-age=86400", response["Cache-Control"])
+        self.assertEqual(response["Location"], SIGNED)
+        # Cached for less than the signature lives, so a cached redirect is
+        # never followed to an expired address.
+        self.assertIn("max-age=3000", response["Cache-Control"])
         self.assertIn("public", response["Cache-Control"])
 
     def test_refuses_to_climb_out_of_the_bucket(self):
@@ -51,9 +57,27 @@ class MediaRedirectTests(SimpleTestCase):
 
 
 class MediaBucketStorageTests(SimpleTestCase):
+    def storage(self):
+        return MediaBucketStorage(
+            bucket_name="story-media",
+            access_key="key-id",
+            secret_key="app-key",
+            endpoint_url="https://s3.eu-central-003.backblazeb2.com",
+            region_name="eu-central-003",
+            signature_version="s3v4",
+        )
+
     def test_the_public_address_stays_under_media(self):
-        storage = MediaBucketStorage(bucket_name="b", access_key="k", secret_key="s")
-        self.assertEqual(storage.url("story/body/a b.webp"), "/media/story/body/a%20b.webp")
+        self.assertEqual(self.storage().url("story/body/a b.webp"), "/media/story/body/a%20b.webp")
+
+    def test_a_signed_address_is_made_without_any_network_call(self):
+        # Fake credentials and an unreachable endpoint: if producing the
+        # address needed Backblaze, this would hang or fail.
+        url = self.storage().signed_url("user/avatars/me.webp", expire=3600)
+        self.assertIn("user/avatars/me.webp", url)
+        self.assertIn("X-Amz-Signature=", url)
+        self.assertIn("X-Amz-Expires=3600", url)
+        self.assertTrue(url.startswith("https://"))
 
 
 class SeedMediaDefaultsTests(TestCase):
@@ -84,7 +108,6 @@ class HostingRoutesTests(TestCase):
         switches = override_settings(
             LEAN_HOSTING=True,
             MEDIA_S3_BUCKET="story-media",
-            MEDIA_PUBLIC_BASE_URL=BUCKET,
         )
         switches.enable()
         self.addCleanup(self.restore_urls, switches)
@@ -102,9 +125,13 @@ class HostingRoutesTests(TestCase):
         self.assertEqual(response.status_code, 200)
 
     def test_media_is_redirected_to_the_bucket(self):
-        response = self.client.get("/media/story/cover/c.webp")
+        from unittest import mock
+
+        with mock.patch("config.hosting.default_storage") as storage:
+            storage.signed_url.return_value = SIGNED
+            response = self.client.get("/media/story/cover/c.webp")
         self.assertEqual(response.status_code, 302)
-        self.assertEqual(response["Location"], BUCKET + "/story/cover/c.webp")
+        self.assertEqual(response["Location"], SIGNED)
 
 
 class DatabaseUrlTests(SimpleTestCase):

@@ -6,7 +6,7 @@ free stack below costs nothing and keeps the same address.
 ```
 visitor ─► Render (free web service, one container: Django + built React app)
               ├─► Neon (free PostgreSQL)           — the data
-              ├─► Backblaze B2 (public bucket)     — uploaded pictures
+              ├─► Backblaze B2 (private bucket)    — uploaded pictures, via signed links
               └─► Resend (HTTPS API)               — e-mail; SMTP ports are blocked on free Render
 UptimeRobot pings /healthz every 5 minutes         — keeps the service awake
 ```
@@ -21,7 +21,7 @@ the VPS exactly as before until the day it is shut down.
 | Topic | VPS | Free hosting |
 |---|---|---|
 | Web server | Nginx → gunicorn | gunicorn alone; WhiteNoise serves the built front end and `/static/` |
-| Uploads | disk, `/srv/storyhub/media` | B2 bucket; `/media/<name>` redirects to it, so stored story HTML is untouched |
+| Uploads | disk, `/srv/storyhub/media` | private B2 bucket; `/media/<name>` redirects to a signed link (valid 1 h), so stored story HTML is untouched |
 | Background jobs | Celery worker + beat | none: tasks run inline in the request (e-mail, follower notifications) |
 | E-mail | Resend over SMTP | Resend over its HTTPS API (`config/mail.py`) — free Render blocks outbound SMTP ports 25/465/587 |
 | Cache | Redis | in memory, per process |
@@ -44,8 +44,9 @@ the VPS exactly as before until the day it is shut down.
 ## Cut-over, in order
 
 1. **Neon**: create a project (region AWS Frankfurt); copy the connection string.
-2. **B2**: create a *public* bucket for media (not the backups bucket) and an
-   application key restricted to it; note the S3 endpoint and the public base URL.
+2. **B2**: create a *private* bucket for media (not the backups bucket) and an
+   application key restricted to it; note the S3 endpoint and the region. (A
+   public bucket would need a payment method on the account; signed links do not.)
 3. **Render**: New → Blueprint → this repository, branch `free-hosting`. Fill in
    the `sync: false` values. Wait for the first deploy; open
    `https://<service>.onrender.com/healthz`.

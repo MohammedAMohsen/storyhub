@@ -301,10 +301,6 @@ STORAGES = {
 if MEDIA_S3_BUCKET:
     from botocore.config import Config
 
-    # The public address of the bucket's files, e.g.
-    # https://f005.backblazeb2.com/file/<bucket> — where /media/<name> is
-    # redirected (config/hosting.py).
-    MEDIA_PUBLIC_BASE_URL = os.environ['MEDIA_PUBLIC_BASE_URL']
     STORAGES["default"] = {
         "BACKEND": "config.storage.MediaBucketStorage",
         "OPTIONS": {
@@ -313,11 +309,10 @@ if MEDIA_S3_BUCKET:
             "region_name": os.getenv('MEDIA_S3_REGION') or None,
             "access_key": os.environ['MEDIA_S3_KEY_ID'],
             "secret_key": os.environ['MEDIA_S3_APP_KEY'],
-            # The bucket is public for reading and the files are the same for
-            # everyone, so no signed, expiring links and no per-object ACLs
-            # (Backblaze does not use them).
+            # The bucket is private: reads go through signed, expiring links
+            # (config/hosting.py); no per-object ACLs (Backblaze has none).
             "default_acl": None,
-            "querystring_auth": False,
+            "querystring_auth": True,
             # Never overwrite: an upload that collides gets a new name, the way
             # the disk storage behaves, so nobody's picture replaces another's.
             "file_overwrite": False,

@@ -4,11 +4,16 @@ Neither is reachable on the VPS: Nginx answers /media/ itself there, and
 `healthz` is routed only when the matching setting is on (see urls.py).
 """
 
-from django.conf import settings
+from django.core.files.storage import default_storage
 from django.http import Http404, HttpResponse, HttpResponseRedirect
 from django.utils.cache import patch_cache_control
-from django.utils.encoding import filepath_to_uri
 from django.views.decorators.http import require_GET
+
+# How long a signed bucket address works, and how long the browser may reuse
+# the redirect to it: shorter than the link, so a cached redirect is never
+# followed to a dead address.
+SIGNED_FOR = 3600
+REDIRECT_CACHED_FOR = 3000
 
 
 @require_GET
@@ -28,20 +33,19 @@ def healthz(request):
 
 @require_GET
 def media_redirect(request, path):
-    """Send /media/<path> to the same file in the public bucket.
+    """Send /media/<path> to the same file in the private bucket, signed.
 
     Redirect, not proxy: streaming every picture through the web process
-    would spend the little CPU and memory a free instance has. The bucket
-    base is fixed in settings, so the address a visitor controls can only
-    ever pick a file inside it; `..` segments are refused so it cannot climb
-    out into a neighbouring bucket on the same host.
+    would spend the little CPU and memory a free instance has. The address is
+    signed for an hour, so a picture is readable only through this site's own
+    /media/ address. The storage is fixed in settings, so what a visitor
+    controls can only ever pick a file inside the bucket; `..` segments are
+    refused as well.
     """
     if any(part in ("", "..") for part in path.split("/")):
         raise Http404
-    base = settings.MEDIA_PUBLIC_BASE_URL.rstrip("/")
-    response = HttpResponseRedirect(f"{base}/{filepath_to_uri(path)}")
-    # A redirect is cached only if it says so. A day: uploads never change
-    # in place (a new upload gets a new name), and a day bounds how long a
-    # moved bucket would keep being asked for the old address.
-    patch_cache_control(response, public=True, max_age=86400)
+    response = HttpResponseRedirect(default_storage.signed_url(path, expire=SIGNED_FOR))
+    # A redirect is cached only if it says so, and then the picture behind it
+    # is cached too — one download per visitor per picture per ~50 minutes.
+    patch_cache_control(response, public=True, max_age=REDIRECT_CACHED_FOR)
     return response

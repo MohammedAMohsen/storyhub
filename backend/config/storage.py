@@ -13,6 +13,11 @@ content to one provider for ever. So the storage reports the same `/media/…`
 address as the disk did, and `config.hosting.media_redirect` answers it with a
 redirect to the bucket. Existing content keeps working untouched, and moving
 to another bucket later means changing one setting.
+
+The bucket is PRIVATE (a public Backblaze bucket needs a payment method on the
+account). So the redirect points at a *signed* address that works for an hour:
+the signature is computed locally from the application key — no request to
+Backblaze is made to produce it.
 """
 
 from django.conf import settings
@@ -25,3 +30,7 @@ class MediaBucketStorage(S3Storage):
 
     def url(self, name, parameters=None, expire=None, http_method=None):
         return settings.MEDIA_URL + filepath_to_uri(name)
+
+    def signed_url(self, name, expire):
+        """A bucket address for `name` that stops working after `expire` seconds."""
+        return super().url(name, expire=expire)
