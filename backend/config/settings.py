@@ -84,6 +84,14 @@ EMAIL_FRONTEND_PROTOCOL = "http" if DEBUG else "https"
 # Authentction With Google
 GOOGLE_CLIENT_ID = os.getenv('GOOGLE_CLIENT_ID')
 
+# Django's default is "same-origin", which severs a page from any window it
+# opens — and "Continue with Google" works by opening one: the popup hands the
+# credential back through its link to the opener, and with the link cut it
+# stays blank for ever. "same-origin-allow-popups" keeps the isolation from
+# pages that open *us* and keeps the link to popups *we* open. Pages served by
+# Django (every route but "/" and the files, on the VPS too) carry this header.
+SECURE_CROSS_ORIGIN_OPENER_POLICY = 'same-origin-allow-popups'
+
 
 # Application definition
 INSTALLED_APPS = [
