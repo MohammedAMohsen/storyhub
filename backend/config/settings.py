@@ -209,7 +209,7 @@ def database_from_url(url):
 # DATABASE_URL, if present, wins; otherwise the separate DB_* variables, which
 # is how the laptop and the VPS have always been configured.
 if os.getenv('DATABASE_URL'):
-    _database_settings = database_from_url(os.environ['DATABASE_URL'])
+    _database_settings = database_from_url(os.environ['DATABASE_URL'].strip())
 else:
     _database_settings = {
         'NAME': required_env('DB_NAME'),
@@ -301,14 +301,21 @@ STORAGES = {
 if MEDIA_S3_BUCKET:
     from botocore.config import Config
 
+    # Values pasted into a dashboard often carry a trailing space or newline,
+    # and an endpoint is easy to paste without its "https://".
+    MEDIA_S3_BUCKET = MEDIA_S3_BUCKET.strip()
+    _s3_endpoint = os.environ['MEDIA_S3_ENDPOINT'].strip()
+    if '://' not in _s3_endpoint:
+        _s3_endpoint = 'https://' + _s3_endpoint
+
     STORAGES["default"] = {
         "BACKEND": "config.storage.MediaBucketStorage",
         "OPTIONS": {
             "bucket_name": MEDIA_S3_BUCKET,
-            "endpoint_url": os.environ['MEDIA_S3_ENDPOINT'],
-            "region_name": os.getenv('MEDIA_S3_REGION') or None,
-            "access_key": os.environ['MEDIA_S3_KEY_ID'],
-            "secret_key": os.environ['MEDIA_S3_APP_KEY'],
+            "endpoint_url": _s3_endpoint,
+            "region_name": os.getenv('MEDIA_S3_REGION', '').strip() or None,
+            "access_key": os.environ['MEDIA_S3_KEY_ID'].strip(),
+            "secret_key": os.environ['MEDIA_S3_APP_KEY'].strip(),
             # The bucket is private: reads go through signed, expiring links
             # (config/hosting.py); no per-object ACLs (Backblaze has none).
             "default_acl": None,
@@ -368,7 +375,7 @@ SERVER_EMAIL = DEFAULT_FROM_EMAIL
 
 # With a Resend key, send through its HTTPS API instead of SMTP — a free
 # container host blocks the SMTP ports (see config/mail.py). Unset, SMTP.
-RESEND_API_KEY = os.getenv('RESEND_API_KEY', '')
+RESEND_API_KEY = os.getenv('RESEND_API_KEY', '').strip()
 if RESEND_API_KEY:
     EMAIL_BACKEND = 'config.mail.ResendApiBackend'
 
