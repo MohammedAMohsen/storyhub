@@ -22,6 +22,11 @@ SIGNED = "https://s3.example/story-media/user/avatars/me.webp?X-Amz-Signature=ab
 
 
 class HealthzTests(SimpleTestCase):
+    def test_a_head_request_is_answered_too(self):
+        # Uptime monitors often probe with HEAD; a 405 would read as "down".
+        response = healthz(RequestFactory().head("/healthz"))
+        self.assertEqual(response.status_code, 200)
+
     def test_answers_ok_without_touching_the_database(self):
         # SimpleTestCase forbids database access outright: if the view
         # queried anything, this test would fail with that error.

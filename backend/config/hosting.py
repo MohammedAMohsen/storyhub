@@ -7,7 +7,7 @@ Neither is reachable on the VPS: Nginx answers /media/ itself there, and
 from django.core.files.storage import default_storage
 from django.http import Http404, HttpResponse, HttpResponseRedirect
 from django.utils.cache import patch_cache_control
-from django.views.decorators.http import require_GET
+from django.views.decorators.http import require_safe
 
 # How long a signed bucket address works, and how long the browser may reuse
 # the redirect to it: shorter than the link, so a cached redirect is never
@@ -16,12 +16,13 @@ SIGNED_FOR = 3600
 REDIRECT_CACHED_FOR = 3000
 
 
-@require_GET
+@require_safe
 def healthz(request):
     """A heartbeat that does not touch the database.
 
-    The uptime monitor pings this every five minutes, which also keeps the
-    free web service from going to sleep. It must not query the database:
+    The uptime monitor pings this every five minutes (some monitors use HEAD,
+    hence require_safe: GET and HEAD), which also keeps the free web service
+    from going to sleep. It must not query the database:
     the free database sleeps after five minutes idle and bills compute hours
     only while awake, and a ping every five minutes would keep it awake all
     month and use the whole allowance.
@@ -31,7 +32,7 @@ def healthz(request):
     return response
 
 
-@require_GET
+@require_safe
 def media_redirect(request, path):
     """Send /media/<path> to the same file in the private bucket, signed.
 
