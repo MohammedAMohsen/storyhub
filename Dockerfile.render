@@ -55,6 +55,7 @@ RUN useradd --system --create-home app && chown -R app:app /app
 USER app
 
 COPY --chown=app:app deploy/render/start.sh /app/start.sh
+COPY --chown=app:app deploy/render/gunicorn.conf.py /app/gunicorn.conf.py
 
 # Render sets $PORT; the start script falls back to 10000 for a local run.
 EXPOSE 10000
