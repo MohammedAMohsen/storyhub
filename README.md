@@ -11,6 +11,7 @@
 
 <sub>Live since 14 September 2026 · English and Arabic · reading is open to everyone</sub>
 
+[![CI](https://github.com/MohammedAMohsen/storyhub/actions/workflows/ci.yml/badge.svg)](https://github.com/MohammedAMohsen/storyhub/actions/workflows/ci.yml)
 ![Version](https://img.shields.io/badge/version-2.0-0e6b70?style=flat)
 [![Django](https://img.shields.io/badge/Django-6.0-092E20?style=flat&logo=django&logoColor=white)](https://www.djangoproject.com/)
 [![DRF](https://img.shields.io/badge/Django%20REST%20Framework-3.17-red?style=flat)](https://www.django-rest-framework.org/)
@@ -38,6 +39,7 @@
 - [Tech stack](#tech-stack)
 - [Architecture and design decisions](#architecture-and-design-decisions)
 - [Project structure](#project-structure)
+- [Deployment](#deployment)
 - [Getting started](#getting-started)
 - [Environment variables](#environment-variables)
 - [API overview](#api-overview)
@@ -54,7 +56,7 @@ StoryHub is a full-stack platform for long-form, true stories — what happened 
 
 The whole interface is bilingual — **English and Arabic, with full right-to-left layout** — and stories can be written in either.
 
-The project is two independently deployable pieces: a **Django REST Framework** API and a **React + TypeScript** single-page application that consumes it.
+It is built as two pieces: a **Django REST Framework** API and a **React + TypeScript** single-page application that consumes it, served together from one domain. It has been deployed twice, first on a server set up by hand and now on free managed services — see [Deployment](#deployment).
 
 ## What's new in v2
 
@@ -70,7 +72,7 @@ Version 2 is a rebuild of the front end and a hardening pass over the back end. 
 - **Categories with a label per language** — the English name is the stable key, the Arabic label lives on the category itself, and filter URLs use slugs (`?category=failure-lessons`).
 - **A help centre** with client-side search, and a place to reach a real mailbox.
 - **Followers-only stories** — a writer chooses who may read each story: everyone, or the people who follow them. One visibility rule on the queryset guards the feeds, the writer's page, direct links, likes, comments and bookmarks alike; a link to a gated story answers with an invitation to follow, and following opens it in place. Followers are notified when a writer they follow publishes.
-- **PostgreSQL**, request throttling with a tighter budget for authentication, a profiler that cannot ship to production, early failure on missing configuration, and a test suite that went from 3 tests to 85.
+- **PostgreSQL**, request throttling with a tighter budget for authentication, a profiler that cannot ship to production, early failure on missing configuration, and a test suite that went from 3 tests to 86.
 
 ## Screenshots
 
@@ -194,7 +196,7 @@ Version 2 is a rebuild of the front end and a hardening pass over the back end. 
 
 ## Architecture and design decisions
 
-**Two projects, one contract.** The API and the SPA live and deploy separately and speak only over REST. The OpenAPI schema (`backend/schema.yml`) is generated from the code, so the contract is a real document rather than an implicit one.
+**Two projects, one contract.** The API and the SPA are developed separately and speak only over REST. The OpenAPI schema (`backend/schema.yml`) is generated from the code, so the contract is a real document rather than an implicit one.
 
 **Sanitise once, on write.** The editor sends HTML, and a request is just a POST — anyone can send `<script>` whatever the editor allows. Story bodies are cleaned against an allow-list before they are stored, so the database only ever holds markup that is safe to render, and no read path — the API, the admin, a future export — has to remember to escape anything.
 
@@ -251,15 +253,69 @@ StoryHub/
         └── types/
 ```
 
+## Deployment
+
+StoryHub has run in production in two different shapes, at the same address. Moving between them changed where it runs, not how it is used.
+
+### Stage 1 — a VPS, set up by hand (14 September – 29 October 2026)
+
+One Ubuntu 24.04 server running every part of the system:
+
+- **Nginx** serving the built front end, static files and uploads, and proxying the API to **gunicorn**
+- **PostgreSQL**, **Redis** and a **Celery** worker with its beat scheduler, the web and worker processes as sandboxed **systemd** units
+- **HTTPS** from Let's Encrypt, a firewall, and a read-only deploy key for pulling the code
+- A one-command [deploy script](deploy/deploy.sh), and a [nightly backup](deploy/backup.sh) of the database and uploads to off-site object storage, with a [restore procedure](deploy/RESTORE.md) that was rehearsed before it was relied on
+
+The configuration for this setup is kept in [`deploy/`](deploy/).
+
+### Stage 2 — free managed services (since 29 October 2026)
+
+The server cost money every month for a site that exists to show my work, so I moved it to free tiers. The domain stayed the same, so every link already shared kept working.
+
+| Job | On the VPS | Now |
+|---|---|---|
+| Web | Nginx → gunicorn | **Render**: one Docker container, gunicorn with WhiteNoise |
+| Database | local PostgreSQL | **Neon** PostgreSQL |
+| Uploads | server disk | private **Backblaze B2** bucket, served through short-lived signed links |
+| E-mail | Resend over SMTP | **Resend** over its HTTPS API |
+| Background jobs | Celery worker and beat | run inside the request |
+| Cache | Redis | in memory |
+
+What the move took:
+
+- **No outbound SMTP** on the free plan, so mail needed its own backend over HTTPS.
+- **No persistent disk**, so uploads moved to a private bucket while `/media/…` addresses in stored stories stayed as they were.
+- **No Nginx**, so Django now sends the headers for every page. Its default opener policy left the Google sign-in popup blank until it was relaxed to `same-origin-allow-popups`.
+- **A database that sleeps when idle**, so the health check answers without touching it.
+
+The trade-offs are real: an idle free instance takes about a minute to wake, and the nightly clean-up of unused images and the automated backups did not move with it.
+
+Every difference sits behind a setting that is off by default. The live site is built from the [`free-hosting`](https://github.com/MohammedAMohsen/storyhub/tree/free-hosting) branch, which holds the [Dockerfile](https://github.com/MohammedAMohsen/storyhub/blob/free-hosting/Dockerfile.render), the [Render blueprint](https://github.com/MohammedAMohsen/storyhub/blob/free-hosting/render.yaml) and the [migration runbook](https://github.com/MohammedAMohsen/storyhub/blob/free-hosting/deploy/render/RUNBOOK.md).
+
+---
+
 ## Getting started
+
+### With Docker Compose
+
+The whole stack (PostgreSQL, Redis, Django, Celery and Nginx) in one command:
+
+```bash
+git clone https://github.com/MohammedAMohsen/storyhub.git
+cd storyhub
+cp backend/.env.docker.example backend/.env.docker   # then fill it in
+docker compose up -d --build
+```
+
+The site is at `http://localhost:8080`.
 
 ### Back end
 
 **Requirements:** Python 3.12+, PostgreSQL, Redis (cache and Celery broker).
 
 ```bash
-git clone https://github.com/MohammedAMohsen/story-hub.git
-cd story-hub/backend
+git clone https://github.com/MohammedAMohsen/storyhub.git
+cd storyhub/backend
 
 python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
@@ -285,7 +341,7 @@ celery -A config worker -l info
 **Requirements:** Node.js 20+.
 
 ```bash
-cd story-hub/frontend
+cd storyhub/frontend
 npm install
 cp .env.example .env               # then fill it in
 npm run dev
@@ -302,9 +358,12 @@ The app runs at `http://localhost:5173` and talks to the API at `VITE_API_URL`.
 | `SECRET_KEY` | Django's secret key — generate a fresh one for production |
 | `DEBUG` | `True` in development, `False` in production |
 | `ALLOWED_HOSTS` | Comma-separated hostnames |
+| `CORS_ALLOWED_ORIGINS` · `CSRF_TRUSTED_ORIGINS` | Comma-separated origins allowed to call the API and to post to the admin |
+| `REDIS_URL` | Redis, used as cache and Celery broker |
 | `FRONTEND_URL` | The front end's origin, used to build the links in activation, reset and email-change mails |
 | `DB_NAME` · `DB_USER` · `DB_PASSWORD` · `DB_HOST` · `DB_PORT` | PostgreSQL connection — the server refuses to start if `DB_NAME` is missing |
-| `EMAIL_USER` · `EMAIL_PASS` | The Gmail account (and its app password) that sends transactional mail; also the `From` address |
+| `EMAIL_HOST` · `EMAIL_PORT` · `EMAIL_USER` · `EMAIL_PASS` | The SMTP account that sends transactional mail |
+| `DEFAULT_FROM_EMAIL` | The `From` address; falls back to `EMAIL_USER` |
 | `GOOGLE_CLIENT_ID` | The OAuth client whose ID tokens the server accepts |
 
 ### `frontend/.env`
@@ -349,14 +408,11 @@ The full, interactive documentation is generated by drf-spectacular: `/api/schem
 cd backend && python manage.py test
 ```
 
-85 tests across the apps: the sanitiser and stored-XSS cases, visitor access, the visibility matrix (visitor / stranger / follower / author) and every door it guards, the publish notification, image shrinking, the orphaned-image sweep, Arabic slugs, tag limits, username generation, malformed confirmation links, sign-in throttling, comment and reply contracts, self-follow, liking drafts.
+86 tests across the apps: the sanitiser and stored-XSS cases, visitor access, the visibility matrix (visitor / stranger / follower / author) and every door it guards, the publish notification, image shrinking, the orphaned-image sweep, Arabic slugs, tag limits, username generation, malformed confirmation links, sign-in throttling, comment and reply contracts, self-follow, liking drafts. CI runs them on every push to `main`, along with the front end's lint, type check and build. The `free-hosting` branch adds tests for its own settings.
 
 ## Roadmap
 
-- **Media storage** — uploads currently live on local disk; production needs object storage
-- **Image resizing on upload** — covers and avatars are stored at their original size
 - **Full-text search** — search is `icontains` over the HTML body; a PostgreSQL search vector over the text would be both faster and cleaner
-- **Prerendered landing page** for link previews on social platforms
 - **Django Channels** — push notifications instead of polling
 - **Popular tags by usage**, rather than alphabetically
 
